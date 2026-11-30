@@ -1,25 +1,23 @@
-module sheet.game;
+module app.game;
 import std;
-import sheet.game.save;
-import camera;
-import aabb;
-import console;
-import input;
-import line;
-//import quad_tree;
-import sound;
-import sprite;
-import transform;
-import types;
-
-//import collision_grid;
-
-std::mutex quad_tree_node_mutex;
+import app.game.save;
+import app.game.camera;
+import app.game.aabb;
+import core.console;
+import core.input;
+import core.line;
+//import app.game.quad_tree;
+import core.sound;
+import core.sprite;
+import core.transform;
+import core.types;
 
 namespace sheet {
     Game::Game(cU16 window_w, cU16 window_h, std::filesystem::path level_path, start::Info start) {
+        m_time_left_unlocked = m_time_to_unlock;
+
         //console::log("Game::Game level: ", level_path, " start: ", start_position.x, " ", start_position.y, "\n");
-        m_type = m_transition_to = m_transition_from = Type::game;
+        m_type = m_to = m_from = Type::game;
         m_window_w = window_w, m_window_h = window_h;
 
         console::warning("sheet::Game::Game() window extent: ", window_w, " ", window_h, "\n");
@@ -32,7 +30,7 @@ namespace sheet {
 
         m_bg_planes.create(3, 1);
 
-        for (auto& i : m_bg_planes.get_sprites()) {
+        for (auto& i : m_bg_planes.sprites()) {
             m_visible_layers.insert(sprite::layer(i));
         }        
 
@@ -52,7 +50,12 @@ namespace sheet {
         sheet::game::current_level_path(level_path);
         sheet::game::add_visited_level(level_path);
 
-        collision_grid::reset();
+        //collision_grid::reset();
+
+        m_mouse_transform = transform::make();
+
+        test_aabb = aabb::make(m_mouse_transform, { 0, 0, 16, 16 });
+
 
         load_level(level_path);
         m_level_path = level_path;
@@ -134,6 +137,7 @@ namespace sheet {
         camera::focus_transform = m_player.transform();
         //m_camera.add_transform(m_player2.get_transform());
         //m_camera.add_transform(m_player3.get_transform());
+                
 
         //Vec2F camera_position = m_player.position() - Vec2F{ window_w / 2.0F, window_h / 2.0F };
         cVec2F camera_position = m_start_position - Vec2F{ window_w / 2.0F, window_h / 2.0F + 6.0F };
@@ -146,64 +150,43 @@ namespace sheet {
         //m_camera.add_transform(m_transform);
         camera::focus_offset = {};
 
-        //Vec2I num_cells = m_num_level_tiles / 16;
+        //Vec2I num_cells = m_farthest_level_tile / 16;
         //console::log("num cells: ", num_cells.x, " ", num_cells.y, "\n");
         //collision_grid::init(num_cells);
 
-        //Vec2F extent = m_num_level_tiles.x > m_num_level_tiles.y ? Vec2F{ m_num_level_tiles.x, m_num_level_tiles.x } : Vec2F{ m_num_level_tiles.y, m_num_level_tiles.y };
-        //Vec2F extent = m_num_level_tiles;
-        //I32 depth = m_num_level_tiles.x / m_num_level_tiles.y;
+        //Vec2F extent = m_farthest_level_tile.x > m_farthest_level_tile.y ? Vec2F{ m_farthest_level_tile.x, m_farthest_level_tile.x } : Vec2F{ m_farthest_level_tile.y, m_farthest_level_tile.y };
+        //Vec2F extent = m_farthest_level_tile;
+        //I32 depth = m_farthest_level_tile.x / m_farthest_level_tile.y;
         //if (depth < 4) depth = 4;
         //console::log("depth: ", depth, "\n\n");
 
-        console::log("m_num_level_tiles: ", m_num_level_tiles.x, " ", m_num_level_tiles.y, "\n\n");
+        console::log("sheet::Game:Game() m_farthest_level_tile: ", m_farthest_level_tile.x, " ", m_farthest_level_tile.y, "\n\n");
         //cVec2F extent = { 128, 128 };
 
-        collision_grid::init(m_grid_coords);
+        //collision_grid::init(m_grid_coords);
 
-        m_mouse_transform = transform::make();
 
-        test_aabb = aabb::make(m_mouse_transform, { 0, 0, 16, 16 });
+
+        //cVec2F quad_tree_size = m_farthest_level_tile;
+        //console::log("sheet::Game:Game() quad tree size: ", quad_tree_size.x, " ", quad_tree_size.y, "\n");
+
+        cF32 level_square = std::max(m_farthest_level_tile.x, m_farthest_level_tile.y);
+
+        //cRectF quad_tree_extent = { 0.0F, 0.0F, m_farthest_level_tile.x, m_farthest_level_tile.y };
+        cRectF quad_tree_extent = { -64.0F, -64.0F,
+                                    //2048.0F, 2048.0F
+                                    //m_farthest_level_tile.x + 128.0F, m_farthest_level_tile.y + 128.0F
+                                    level_square + 128.0F, level_square + 128.0F
+        };
+
+        
+        console::log("sheet::Game::Game() F32 depth: ", level_square / 128.0F, "\n\n");
+        cU16 quad_tree_depth = static_cast<U16>(level_square / 128.0F);
+        //cRectF quad_tree_extent = { 0.0F, 0.0F, 256.0F, 256.0F };
+
+        m_quad_tree.init(quad_tree_extent);
+        m_quad_tree.max_depth(quad_tree_depth);
+
+        console::log("sheet::Game::Game() U16 quad tree depth: ", quad_tree_depth, "\n");
     }
-
-
-    //void Game::check_collision() {
-    //    std::vector<std::thread> threads;
-    //    for (std::pair<Vec2I, QuadTreeNode*>& quad_tree_node : m_level_quad_trees) {
-    //        if (!quad_tree_node.second) continue;
-    //
-    //        auto check_collision_lambda = [&]() {
-    //            std::unique_lock<std::mutex> quad_tree_node_lock(quad_tree_node_mutex);
-    //
-    //            quad_tree_node.second->clear();
-    //            quad_tree_node.second->init(
-    //                { (quad_tree_node.first.x - 1) * 256.0F + transform::position(m_level_transform).x,
-    //                  (quad_tree_node.first.y - 1) * 256.0F + transform::position(m_level_transform).y,
-    //                256.0F, 256.0F });
-    //
-    //            //for (auto& i : aabb::get_aabbs()) {
-    //            for (I32 aabb : aabb::aabb_ids()) {
-    //            //for (I32 aabb = 0; aabb < aabb::size(); ++aabb) {
-    //                if (!aabb::is_active(aabb)) continue;
-    //
-    //                //aabb->quad_tree_node.clear();
-    //                //quad_tree_node.second->insert_aabb(aabb);
-    //                quad_tree_node.second->insert_point(aabb, aabb::UL(aabb));
-    //                quad_tree_node.second->insert_point(aabb, aabb::UR(aabb));
-    //                quad_tree_node.second->insert_point(aabb, aabb::DL(aabb));
-    //                quad_tree_node.second->insert_point(aabb, aabb::DR(aabb));
-    //            }
-    //            quad_tree_node_lock.unlock();
-    //
-    //            quad_tree_node.second->check_collision();
-    //            };
-    //        threads.emplace_back(std::thread(check_collision_lambda));
-    //    }
-    //    //console::log("sheet::Game::quad_trees_check_collision() num threads: ", threads.size(), "\n");
-    //    for (auto& thread : threads) {
-    //        if (thread.joinable()) {
-    //            thread.join();
-    //        }
-    //    }
-    //}
 }

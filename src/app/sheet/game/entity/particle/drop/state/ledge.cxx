@@ -1,5 +1,5 @@
-module entity.particle.drop;
-import anim;
+module app.game.entity.particle.drop;
+import app.game.anim;
 
 namespace entity {
     void ParticleDrop::state_ledge(cF32 dt) {
@@ -17,9 +17,9 @@ namespace entity {
                 m_original_position_on_level = position_on_level();
             }
 
-            for (auto& i : m_aabbs) {
-                aabb::is_active(i, false);
-            }
+            //for (auto& i : m_aabbs) {
+            //    aabb::is_active(i, false);
+            //}
 
             F32 abs_vel_y = velocity().y / 1.0F;
             F32 pitch = 1.0F;
@@ -46,9 +46,17 @@ namespace entity {
         max_velocity_y(0.5F);
         velocity_y(0.0F);
 
-        ++m_time_in_state;
+        //if (m_time_in_state > m_time_to_be_in_state) {
+            //if (!m_is_near_wall_L and !m_is_near_wall_R) {
+            for (auto& i : m_aabbs) {
+                aabb::is_active(i, false);
+            }
+            //}
+        //} else {
+            ++m_time_in_state;
+        //}
         
-        if (m_time_left_until_next_state == 0) {
+        if (anim::is_last_frame(m_current_anim)) {
         //if (m_time_in_state > m_time_to_be_in_state) {
             m_time_in_state = 0;
             m_next_state = state::Type::wall_slide;
@@ -75,29 +83,24 @@ namespace entity {
                 position_y(m_original_position_on_level.y + parent_diff.y - camera::position.y);
             }
             switch (m_parent->type()) {
-            case Type::brick:
-            case Type::clip_D:
-            case Type::clip_D_50:
-            case Type::clip_LD:
-            case Type::clip_RD:
-            case Type::clip_ledge: {
-                //console::log(class_name(), "::state_dead() parent type: ", to_string(m_parent->type()), "\n"); 
+                case Type::brick: {
+                    //console::log(class_name(), "::state_dead() parent type: ", to_string(m_parent->type()), "\n"); 
                 
-                /*if (position_on_level().y < current_parent_pos_on_level.y) {
-                    position_y(current_parent_pos_on_level.y - camera::position.y);
-                }
-                if (position_on_level().y + 0.0F > current_parent_pos_on_level.y + 16.0F) {
-                    position_y(current_parent_pos_on_level.y + 16.0F - 0.0F - camera::position.y);
-                }*/
+                    if (position_on_level().y < current_parent_pos_on_level.y) {
+                        position_y(current_parent_pos_on_level.y - camera::position.y);
+                    }
+                    if (position_on_level().y + 0.0F > current_parent_pos_on_level.y + 16.0F) {
+                        position_y(current_parent_pos_on_level.y + 16.0F - 0.0F - camera::position.y);
+                    }
 
-                break;
-            }
-            case Type::water_line:
-            case Type::water_line_L:
-            case Type::water_line_R: {
-                position_y(m_parent->position().y - 0.0F);
-                break;
-            }
+                    break;
+                }
+                case Type::water_line:
+                case Type::water_line_L:
+                case Type::water_line_R: {
+                    position_y(m_parent->position().y - 0.0F);
+                    break;
+                }
             }
             if (m_parent->state() == state::Type::dead) {
                 console::log(class_name(), "::state_dead() entity we stuck to died, go back to idle\n");

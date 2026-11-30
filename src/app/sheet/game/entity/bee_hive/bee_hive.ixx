@@ -1,9 +1,9 @@
-export module entity.bee_hive;
-import aabb;
+export module app.game.entity.bee_hive;
+import app.game.aabb;
 import app.config;
-import console;
-import entity;
-import particle_system;
+import core.console;
+import app.game.entity;
+import app.game.particle_spawn;
 
 export namespace entity {
     class BeeHive : public Object {
@@ -19,6 +19,7 @@ export namespace entity {
             m_time_left_hurt = m_config.time_to_hurt();
 
             console::log(class_name(), "::hurt() culprit: ", to_string(culprit->type()), "\n");
+            bool is_to_play_hit_sound = false;
 
             switch (culprit->type()) {
                 case Type::brick:
@@ -36,6 +37,29 @@ export namespace entity {
                         m_parent = culprit->parent();
                     }
                     break;
+                }
+                case Type::player: {
+                    F32 amount = 0.0F;
+                    if (std::abs(culprit->velocity().x) > std::abs(culprit->velocity().y)) {
+                        amount = std::abs(culprit->velocity().x);
+                    }
+                    else {
+                        amount = std::abs(culprit->velocity().y);
+                    }
+                    health_amount_add(-amount);
+                    is_to_play_hit_sound = true;
+                    break;
+                }
+            }
+
+            if (is_to_play_hit_sound) {
+                cVec2F sound_pos = { position().x - app::config::extent().x / 2.0F,
+                                     position().y - app::config::extent().y / 2.0F };
+                if (is_to_play_hit_sound) {
+                    sound_position("hit", sound_pos);
+                    if (!sound_is_playing("hit")) {
+                        sound_play("hit");
+                    }
                 }
             }
 
@@ -58,7 +82,7 @@ export namespace entity {
                 }
                 Vec2F blood_vel = velocity() + move_velocity();
                 particle::spawn_fan(this, 0.0F, 360.0F, 8,
-                                    particle::Type::drop_blood,
+                                    particle::Type::drop_hemolymph,
                                     position() + Vec2F{ 6.0F, -4.0F },
                                     blood_vel * 1.0F, 1.0F,
                                     state::Type::idle);

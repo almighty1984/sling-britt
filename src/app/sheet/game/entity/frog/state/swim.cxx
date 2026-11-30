@@ -1,5 +1,5 @@
-module entity.frog;
-import random;
+module app.game.entity.frog;
+import core.random;
 
 namespace entity {
     void Frog::state_swim(cF32 dt) {

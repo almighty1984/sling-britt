@@ -1,12 +1,12 @@
 module;
 #include <SFML/Graphics.hpp>
 
-export module circle;
-import console;
-import transform;
-import transform.trait;
-import types;
-import window;
+export module core.circle;
+import core.console;
+import core.transform;
+import core.trait.transform;
+import core.types;
+import core.window;
 
 static U8 s_scale = 1;
 

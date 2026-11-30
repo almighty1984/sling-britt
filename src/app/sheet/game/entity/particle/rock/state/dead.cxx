@@ -1,5 +1,5 @@
-module entity.particle.rock;
-import particle_system;
+module app.game.entity.particle.rock;
+import app.game.particle_spawn;
 
 namespace entity {
     void ParticleRock::state_dead(cF32 dt) {
@@ -13,12 +13,12 @@ namespace entity {
             }*/
             sprite_is_hidden(true);
 
-            //m_radians += (2 * PI);
+            //m_radians += (2 * std::numbers::pi);
 
             m_radians = std::atan2f(velocity().y, velocity().x);
-            if (m_radians < 0.0F) m_radians += (2 * PI);
+            if (m_radians < 0.0F) m_radians += (2 * std::numbers::pi);
 
-            cF32 angle = m_radians * (180 / PI);
+            cF32 angle = m_radians * (180 / std::numbers::pi);
 
             console::log(class_name(), "::state_dead() angle: ", angle, "\n");
 
@@ -32,11 +32,11 @@ namespace entity {
                 state::Type::idle);
 
             //int num_to_spawn = 8;
-            //F32 radian_offset = -(PI / num_to_spawn);
+            //F32 radian_offset = -(std::numbers::pi / num_to_spawn);
 
             /*for (int i = 0; i < num_to_spawn; i++) {
                 particle::spawn(this, particle::Type::pebble, position(), Vec2F{ std::cosf(m_radians + radian_offset) * speed, std::sinf(m_radians + radian_offset) * speed });
-                radian_offset += (PI / num_to_spawn);
+                radian_offset += (std::numbers::pi / num_to_spawn);
             }*/
             //state::Type::idle
         }

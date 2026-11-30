@@ -1,4 +1,4 @@
-module entity.particle.drop;
+module app.game.entity.particle.drop;
 
 namespace entity {
     void ParticleDrop::state_sling(cF32 dt) {
@@ -27,7 +27,7 @@ namespace entity {
                 m_next_state = state::Type::idle;
 
                 if (m_parent) {
-                    time_left_colliding_with(m_parent->type(), 50);
+                    time_left_colliding_with(m_parent, 50);
                 }
             }
             return;

@@ -3,11 +3,11 @@ module;
 #include <map>
 #include <string>
 
-export module sound.config;
-//import console;
-import sound;
-import sound.trait;
-import types;
+export module core.config.sound;
+//import core.console;
+import core.sound;
+import core.trait.sound;
+import core.types;
 
 export namespace sound {
     std::map<std::string, I32> parse_config(const std::string& text) {

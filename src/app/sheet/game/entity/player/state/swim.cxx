@@ -1,7 +1,8 @@
-module entity.player;
-import console;
-import random;
-import particle_system;
+module app.game.entity.player;
+import app.game.camera;
+import core.console;
+import core.random;
+import app.game.particle_spawn;
 
 //U8 prev_num_jumps = 0;
 
@@ -10,6 +11,7 @@ namespace entity {
         if (m_is_first_state_update) {
             m_is_first_state_update = false;
             sprite_texture("res/texture/entity/player/britt.png");
+            
             //m_num_jumps = 0;
 
             sound_stop("hover");
@@ -20,8 +22,13 @@ namespace entity {
             sprite::is_hidden(m_sling_shot_sprite, true);
             sprite::is_hidden(m_sling_shot_bg_sprite, true);
             sprite::is_hidden(m_target_sprite, true);
+
+            for (auto& i : m_aabbs) {
+                aabb::is_active(i, aabb::name(i) == aabb::Name::swim_body or aabb::name(i) == aabb::Name::swim_bone);
+            }
         }
         m_is_on_ground = false;
+        //camera::focus_offset *= 0.9F;
 
         if (is_bouncing()) {
             max_velocity({ 10.0F, 10.0F });
@@ -108,7 +115,15 @@ namespace entity {
         }
 
         acceleration(swim_acc);
+
+        //if (is_pressed(key_sprint)) {
+            //velocity(velocity() * 1.05F);
+            //acceleration({ 0.1F, 0.1F });
+            //return;
+        //}
+
         
+
         if (!is_pressed(input::Key::ctrl)) {
             if (is_pressed(key_up) and m_time_in_state > 4) {
                 velocity_add_y(-acceleration().y);
@@ -126,17 +141,20 @@ namespace entity {
             }
         }
 
-        //console::log(class_name(), "::swim is_on_ground: ", m_is_on_ground, "\n");
-        
-        for (auto& i : m_aabbs) {
-            aabb::is_active(i, aabb::name(i) == aabb::Name::body_swim);
-        }        
-        
+
         cF32 hypotenuse = std::sqrtf(velocity().x * velocity().x + velocity().y * velocity().y);
         anim::speed(m_current_anim, hypotenuse / 5.0F);
         if (anim::speed(m_current_anim) < 0.1F) {
             anim::speed(m_current_anim, 0.1F);
         }
+
+        //console::log(class_name(), "::swim is_on_ground: ", m_is_on_ground, "\n");
+        if (is_pressed(key_jump)) {
+            return;
+        }
+              
+        
+        
         cU16 largest_vel = std::abs(velocity().x) > std::abs(velocity().y) ? std::abs(velocity().x) : std::abs(velocity().y);
         //console::log(class_name(), "::swim largest_vel: ", largest_vel, "\n");
 
@@ -161,9 +179,6 @@ namespace entity {
         
         sprite_origin({ sprite_rect().w / 2.0F, 48.0F });
 
-        if (is_pressed(key_jump)) {
-            return;
-        }
 
         if (std::abs(velocity().x) > acceleration().x or
             std::abs(velocity().y) > acceleration().y or
@@ -173,16 +188,16 @@ namespace entity {
 
             F32 radians = std::atan2(velocity().y, velocity().x);
             if (radians < 0.0F) {
-                radians += PI * 2.0F;
+                radians += std::numbers::pi * 2.0F;
             }
 
             if (velocity().x == 0.0F) {
                 if (sprite_is_upended() and radians == 0.0F) {
-                    radians = PI;
+                    radians = std::numbers::pi;
                 }
             }
 
-            F32 degrees = radians * 180.0F / PI;
+            F32 degrees = radians * 180.0F / std::numbers::pi;
             //console::log("degrees: ", degrees, "\n");
 
             //if (degree_diff > 10.0F) {

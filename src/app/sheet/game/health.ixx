@@ -1,8 +1,8 @@
-export module health;
-import console;
-import line;
-import types;
-import window;
+export module app.game.health;
+import core.console;
+import core.line;
+import core.types;
+import core.window;
 import std;
 
 class Bar {

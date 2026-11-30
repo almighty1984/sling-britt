@@ -1,21 +1,22 @@
-export module sheet.game;
-import sheet;
-import bitmap_text;
-import console;
-import camera;
-import collision_grid;
-import aabb;
-import entity;
-import entity.particle;
-import entity.player;
-import input;
-import line;
-import particle_system;
-import plane;
-import sprite;
-import transform;
-import types;
+export module app.game;
+import core.sheet;
+import core.bitmap_text;
+import app.game.camera;
+import core.console;
+import app.game.aabb;
+import app.game.entity;
+import app.game.entity.particle;
+import app.game.entity.player;
+import core.input;
+import core.line;
+import app.game.particle_spawn;
+import app.game.multiplane;
+import core.sprite;
+import core.transform;
+import core.types;
 import std;
+
+import app.game.quad_tree;
 
 export namespace sheet {
     class Game : public Object {
@@ -35,15 +36,16 @@ export namespace sheet {
 
         std::vector<I32> m_level_sprites;
 
-        Vec2F m_num_level_tiles{};
+        Vec2F m_farthest_level_tile{};
 
         std::vector<entity::Object*> m_entities,
                                      m_bridge_entities,
                                      m_trigger_entities,
-                                     m_water_entities,
-                                     m_unlocked_entities;
+                                     m_water_entities;
 
-        //std::vector<std::pair<Vec2I, QuadTreeNode*>> m_level_quad_trees;
+        std::list<entity::Object*> m_unlocked_entities;
+
+        //std::vector<std::pair<Vec2I, QuadTree*>> m_level_quad_trees;
 
         std::vector<Vec2I> m_grid_coords;
 
@@ -56,8 +58,16 @@ export namespace sheet {
         I32 test_aabb = -1;
         I32 m_mouse_transform = -1;
 
+        QuadTree m_quad_tree;
 
 
+        std::map<U16, std::string> load_types_from_bin();
+        void load_level(const std::filesystem::path& path);
+
+        bool create_trail_from(entity::Object* trigger_entity);
+
+        void connect_bridges(cVec2F offset_to_next);
+        void connect_water();
     public:
         const char* class_name() override { return "sheet::Game"; }
         Game() = delete;
@@ -72,7 +82,7 @@ export namespace sheet {
 
             camera::remove_transform(m_level_transform);
             camera::remove_transform(m_player.transform());
-            camera::difference = 0.0F;
+            //camera::difference = 0.0F;
             camera::clear();
 
             m_visible_layers.clear();
@@ -109,30 +119,15 @@ export namespace sheet {
             transform::erase(m_level_transform);
             input::erase(m_input);
 
-            collision_grid::reset();
+            //collision_grid::reset();
         }
-        void check_to_add_input_from(entity::Object* trigger_entity);
-
-        void connect_bridges(cVec2F offset_to_next);
-        void connect_water();
+        
 
         void update(cF32 dt) override;
         void update_unlocked(cF32 dt) override;
-        //void draw(std::unique_ptr<Window>& window, cU8 layer) override;
 
         std::filesystem::path level_path_to_save() override {
             return m_level_path;
         }
-
-        std::map<U16, std::string> load_types_from_bin();
-
-        //Vec2F level_velocity() const { return transform::velocity(m_level_transform); } void level_velocity(cVec2F v) { transform::velocity(m_level_transform, v); }                
-        //Vec2F level_position() const { return transform::position(m_level_transform); } void level_position(cVec2F p) { transform::position(m_level_transform, p); }
-        //void level_position_x(cF32 x) { transform::position_x(m_level_transform, x); }
-        //void level_position_y(cF32 y) { transform::position_y(m_level_transform, y); }
-
-        void load_level(const std::filesystem::path& path);
-
-        //void check_collision();
     };
 }

@@ -1,14 +1,21 @@
-module entity.brick;
-import console;
-import aabb;
+module app.game.entity.brick;
+import core.console;
+import app.game.aabb;
 
 namespace entity {
     void Brick::collide_x(aabb::cInfo our, aabb::cInfo other) {
-        if (!other.owner or is_dead() or other.owner->state() == state::Type::carried) return;
+        if (!other.owner or is_dead()) return;
+        if (time_left_colliding_with(other.owner) > 0) return;
+
+        aabb::cName our_name = aabb::name(our.id);
+        if (our_name == aabb::Name::bone) {
+            return;
+        }
 
         cType other_type = other.owner->type();
 
-        aabb::cName other_name = aabb::name(other.id);
+        
+        aabb::cName other_name = aabb::name(other.id);        
 
         cVec2F our_UL = aabb::UL(our.id);
         cVec2F our_DR = aabb::DR(our.id);
@@ -18,10 +25,11 @@ namespace entity {
         cVec2F our_center = aabb::center(our.id);
         cVec2F other_center = aabb::center(other.id);
 
+
         Vec2F our_extent = { aabb::UR(our.id).x - aabb::UL(our.id).x,
                              aabb::DL(our.id).y - aabb::UL(our.id).y };
 
-        aabb::cName our_name = aabb::name(our.id);
+        
 
         cF32 overlap_x = our_UL.x < other_UL.x ? our_DR.x - other_UL.x : -(other_DR.x - our_UL.x);
 
@@ -30,7 +38,50 @@ namespace entity {
 
         state::cType other_state = other.owner->state();
 
-        if (m_parent and m_state == state::Type::carried) {
+
+        if (is_carried()) {
+            if (is_clip(other_type) or other_type == Type::brick) {
+                if (other_center.x < our_center.x) {
+                    m_is_near_wall_L = true;
+                } else if (other_center.x > our_center.x) {
+                    m_is_near_wall_R = true;
+                }
+                return;
+            }
+            if (other_type == Type::frog) {
+                other.owner->velocity_x(our_velocity.x * 0.5F);
+                m_parent->velocity_x(other_velocity.x * 0.5F);
+                if (other_center.x < our_center.x) {
+                    if (other.owner->velocity().x > -0.2F) {
+                        other.owner->velocity_x(-0.2F);
+                    }
+                }
+                else {
+                    if (other.owner->velocity().x < 0.2F) {
+                        other.owner->velocity_x(0.2F);
+                    }                    
+                }
+
+                if (m_parent->position().x < other_UL.x) {
+                    if (m_parent->velocity().x > -0.2F) {
+                        m_parent->velocity_x(-0.2F);
+                    }
+                }
+                else {
+                    if (m_parent->velocity().x < 0.2F) {
+                        m_parent->velocity_x(0.2F);
+                    }
+                }
+                //m_parent->velocity_x(-other.owner->velocity().x);
+                //other.owner->position_add_x(-overlap_x);
+                return;
+            }
+        }
+        if (other.owner->is_carried()) {
+            return;
+        }
+
+        if (m_parent and (m_state == state::Type::carried or m_next_state == state::Type::carried)) {
             if (is_clip(other_type) or
                 other_type == Type::brick) {
                 //console::log(class_name(), "::collide_x near: ", to_string(other_type), "\n");
@@ -59,13 +110,20 @@ namespace entity {
                 if (m_state == state::Type::tossed) {
                     other.owner->velocity_x(our_velocity.x * 0.2F);
                     other.owner->hurt(this);
-                    velocity_x(-our_velocity.x * 0.2F);
+                    velocity(our_velocity * 0.9F);
                     hurt(other.owner);
                 }
                 break;
             }
             case Type::brick: {
                 if (m_state == state::Type::dead or other.owner->state() == state::Type::dead) return;
+                if (our_DR.y - our_extent.y / 8.0F < other_UL.y or
+                    our_UL.y + our_extent.y / 8.0F > other_DR.y) {
+                    //if (m_state == state::Type::tossed) {
+                        collide_y(our, other);
+                    //}
+                    return;
+                }
                 //move_velocity_x(0.0F);
 
                 /*if ((other_velocity.x < 0.0F and m_is_near_wall_L) or
@@ -74,6 +132,7 @@ namespace entity {
                     other.owner->move_velocity_x(0.0F);
                     return;
                 }*/
+                
                 if (our_velocity.x < 0.0F and other.owner->is_near_wall_L()) {
                     m_is_near_wall_L = true;
                     velocity_x(0.0F);
@@ -87,11 +146,21 @@ namespace entity {
                     return;
                 }
                 if (m_state == state::Type::tossed) {
+                    console::log(class_name(), "::collide_x() vel y: ", our_velocity.y, "\n");
+                    particle::spawn(this, particle::Type::hit, other_UL, {});
+
                     //if (!m_is_on_ground and std::abs(our_velocity.x - other_velocity.x) >= m_break_velocity.x) {
-                    other.owner->velocity_x(our_velocity.x * 0.2F);
                     other.owner->hurt(this);
-                    velocity_x(our_velocity.x * -0.2F);
                     hurt(other.owner);
+                    other.owner->velocity_x(our_velocity.x * 0.2F);
+                    velocity_x(our_velocity.x * -0.5F);
+
+
+                    if (other_center.x < our_center.x) {
+                        position_add_x(2.0F);
+                    } else {
+                        position_add_x(-2.0F);
+                    }
 
                     return;
                 }
@@ -115,9 +184,10 @@ namespace entity {
 
                 //velocity_x(other_velocity.x * 0.5F);
                 //other.owner->velocity_x(our_velocity.x * 0.5F);
+
                 velocity_x(our_velocity.x * 0.5F + other_velocity.x * 0.5F);
                 other.owner->velocity_x(our_velocity.x * 0.5F + other_velocity.x * 0.5F);
-                if (std::abs(other_velocity.x) > std::abs(our_velocity.x)) {                
+                if (std::abs(other_velocity.x) > std::abs(our_velocity.x)) {
                 ////    m_parent = nullptr;
                 //      //position_add_x(-overlap_x);
                     //velocity_x(our_velocity.x * 0.5F + other_velocity.x * 0.5F);
@@ -144,6 +214,10 @@ namespace entity {
                 }
                 break;
             }
+            case Type::bridge: {
+                collide_y(our, other);
+                break;
+            }
             case Type::bug: {
                 if (m_state == state::Type::carried or other.owner->state() == state::Type::carried) return;
                 //console::log(class_name(), "::collide_x bug\n");
@@ -160,7 +234,7 @@ namespace entity {
                     other.owner->velocity_x(our_velocity.x * 0.2F);
                     return;
                 }
-                /*if (other.owner->state() == state::Type::walk) {
+                /*if (other.owner->state() == state::Type::run) {
                     other.owner->velocity_x(velocity().x * -0.9F);
                     other.owner->move_velocity_x(0.0F);
                     sprite::is_leftward(other.owner->sprite(), !sprite::is_leftward(other.owner->sprite()));
@@ -169,8 +243,15 @@ namespace entity {
                 //velocity_x(velocity().x * -0.9F);
                 break;
             }
+
+            case Type::clip_U: {
+                position_y(other_UL.y - our_extent.y);
+                break;
+            }
             case Type::clip:
             case Type::clip_ledge:
+            case Type::clip_ledge_L:
+            case Type::clip_ledge_R:
             case Type::clip_ledge_L_50:
             case Type::clip_ledge_R_50:
             case Type::clip_L:
@@ -180,38 +261,54 @@ namespace entity {
             case Type::clip_LR:
             case Type::clip_LD:
             case Type::clip_RD: {
-                if ((other_type == Type::clip_L or other_type == Type::clip_L_50 or other_type == Type::clip_LD) and our_velocity.x < 0.0F or
-                    (other_type == Type::clip_R or other_type == Type::clip_R_50 or other_type == Type::clip_RD) and our_velocity.x > 0.0F) {
+                if ((other_type == Type::clip_L or
+                    other_type == Type::clip_L_50 or
+                    other_type == Type::clip_ledge_L or
+                    other_type == Type::clip_ledge_L_50 or
+                    other_type == Type::clip_LD) and our_velocity.x < 0.0F or
+                    (other_type == Type::clip_R or
+                        other_type == Type::clip_R_50 or
+                        other_type == Type::clip_ledge_R or
+                        other_type == Type::clip_ledge_R_50 or
+                        other_type == Type::clip_RD) and our_velocity.x > 0.0F) {
                     return;
                 }
+                if (our_DR.y < other_UL.y + 1.0F) return;
+
                 if (our_velocity.x < 0.0F) {
                     m_is_near_wall_L = true;
                 } else if (our_velocity.x > 0.0F) {
                     m_is_near_wall_R = true;
                 }
 
+                //console::log(class_name(), "::collide_x() ", to_string(other_type), " near wall: ", m_is_near_wall_L, " ", m_is_near_wall_R, "\n");
+
                 position_add_x(-overlap_x);
                 move_velocity_x(0.0F);
-                velocity_x(our_velocity.x * -0.5F);
-                //console::log(class_name(), "velocity.x ", velocity().x, "\n");
-                if (m_state == state::Type::tossed or std::abs(our_velocity.x - other_velocity.x) >= m_break_velocity.x) {
+
+                if (m_state == state::Type::tossed) {
+                    particle::spawn(this, particle::Type::hit, our_UL, {});
                     hurt(other.owner);
+                    velocity_x(our_velocity.x * -0.5F);
                 }
+                else {
+                    velocity_x(0.0F);
+                }                
                 break;
             }
             case Type::frog: {
-                if (m_state == state::Type::tossed or std::abs(our_velocity.x - other_velocity.x) >= m_break_velocity.x) {
+                if (m_state == state::Type::tossed) {
+                    position_add_x(-overlap_x);
                     hurt(other.owner);
                     other.owner->hurt(this);
-                    velocity_x(our_velocity.x * -0.2F);
+                    velocity_x(our_velocity.x * -0.5F);
                     return;
                 }
                 if (our_DR.y < other_UL.y + 4.0F) return;
 
                 position_add_x(-overlap_x);
                 velocity_x(our_velocity.x * -0.9F);
-                move_velocity_x(0.0F);
-                
+                move_velocity_x(0.0F);                
                 break;
             }
             case Type::mole: {
@@ -226,18 +323,28 @@ namespace entity {
                 }
                 break;
             }
-            case Type::particle_drop: {
+            case Type::particle_drop_blood:
+            case Type::particle_drop_water: {
                 add_child(other.owner);
                 break;
             }
             case Type::particle_melee: {
-                //velocity_x(other_velocity.x * 1.5F);
-                hurt(this);
-                velocity_x(0.0F);
-                other.owner->velocity_x(0.0F);
+                //if (other.owner->state() == state::Type::carry) return;
+
+                if (other.owner->is_dead() or !other.owner->parent()) return;
+                console::log(class_name(), "::collide_x() ", other_velocity.x, "\n");
+
+                //cObject* player = other.owner->parent();
+                
+                velocity(other_velocity / 4.0F + Vec2F{0.0F, -1.0F});
+                hurt(other.owner);
+                //other.owner->velocity_x(0.0F);
+
+                m_parent = nullptr;
                 break;
             }
             case Type::player: {
+                //console::log(class_name(), "::collide_x() player\n");
                 if (other_velocity.y >= 6.0F) {
                     //console::log(class_name(), "::collide_x() player\n");
                     hurt(other.owner);
@@ -245,15 +352,26 @@ namespace entity {
                 }
                 if ((other_velocity.x < 0.0F and m_is_near_wall_L) or
                     (other_velocity.x > 0.0F and m_is_near_wall_R)) {
-                    other.owner->velocity_x(0.0F);
+                    console::log(class_name(), "::collide_x() player ", m_is_near_wall_L, m_is_near_wall_R, "\n");
+                    //other.owner->velocity_x(0.0F);
                     return;
                 }
                 if ((other_velocity.x < 0.0F and other_UL.x < our_UL.x) or
                     (other_velocity.x > 0.0F and other_DR.x > our_DR.x)) {
                     return;
                 }
-                velocity_x(other_velocity.x);
-                position_add_x(-overlap_x);
+                //m_parent = nullptr;
+                //velocity_x(other_velocity.x);
+
+                //console::log(class_name(), "::collide_x() force y: ", m_force.y, "\n");
+                
+
+                //F32 div = (m_force.y == 0.0F ? 1.0F : m_force.y) / other.owner->strength();
+
+                //console::log(class_name(), "::collide_x() other strength: ", other.owner->strength(), " ", div, "\n");
+                velocity_x(other_velocity.x / ((m_force.y == 0.0F ? 1.0F : m_force.y) / other.owner->strength()));
+                
+                //position_add_x(-overlap_x);
                 if (other.owner->state() == state::Type::sling) {
                     velocity_x(-other.owner->rotation_speed());
                     hurt(other.owner);

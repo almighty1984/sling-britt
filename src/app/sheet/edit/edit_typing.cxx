@@ -1,4 +1,4 @@
-module sheet.edit;
+module app.edit;
 
 namespace sheet {
     bool Edit::init_typing_text_bar() {

@@ -1,9 +1,6 @@
-module;
-#include <random>
-#include <chrono>
-
-export module random;
-import types;
+export module core.random;
+import core.types;
+import std;
 
 std::default_random_engine s_rand_engine;
 

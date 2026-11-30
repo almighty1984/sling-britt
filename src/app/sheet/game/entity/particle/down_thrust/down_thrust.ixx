@@ -1,11 +1,11 @@
-export module entity.particle.down_thrust;
-import camera;
-import console;
-import entity;
-import entity.particle;
-import aabb;
-//import particle_system;
-import sound;
+export module app.game.entity.particle.down_thrust;
+import app.game.camera;
+import core.console;
+import app.game.entity;
+import app.game.entity.particle;
+import app.game.aabb;
+//import app.game.particle_spawn;
+import core.sound;
 
 export namespace entity {
     class ParticleDownThrust : public Particle {

@@ -1,4 +1,4 @@
-module entity.frog;
+module app.game.entity.frog;
 
 namespace entity {
     void Frog::state_heal(cF32 dt) {
@@ -6,11 +6,7 @@ namespace entity {
             m_is_first_state_update = false;
             reset_anim("stunned");
             for (auto& i : m_aabbs) {
-                if (aabb::name(i) == aabb::Name::body) {
-                    aabb::is_active(i, true);
-                } else {
-                    aabb::is_active(i, false);
-                }
+                aabb::is_active(i, aabb::name(i) == aabb::Name::body or aabb::name(i) == aabb::Name::bone);
             }
             m_time_in_state = 0;
             m_sensed.clear();
@@ -18,6 +14,8 @@ namespace entity {
             //m_time_left_in_next_state = 0;
 
             line::max_length(m_tounge_line, line::length(m_tounge_line));
+
+            deceleration(start_deceleration());
         }
         velocity_add_y(acceleration().y);
 

@@ -1,12 +1,12 @@
-export module sheet.edit;
-export import sheet;
-import bitmap_text;
-import console;
-import input;
-import sprite;
-import transform;
-import types;
-import window;
+export module app.edit;
+export import core.sheet;
+import core.bitmap_text;
+import core.console;
+import core.input;
+import core.sprite;
+import core.transform;
+import core.types;
+import core.window;
 import std;
 
 namespace history {
@@ -59,26 +59,45 @@ namespace menu {
         }
         return "";
     }
-    struct List {
-        I32 transform = -1,
-            bg_sprite = -1;
-        U16 bg_w = 8,
-            bg_h = 8;
+    class List {
+    private:
+        I32 m_transform = -1,
+            m_bg_sprite = -1;
+
+        U16 m_bg_w = 8,
+            m_bg_h = 8;
+    public:
+        I32 transform() const { return m_transform; }
+        I32 bg_sprite() const { return m_bg_sprite; }
+        U16 bg_w() const { return m_bg_w; }        
+        U16 bg_h() const { return m_bg_h; }
+        void bg_w(cU16 w) {
+            m_bg_w = w;
+            sprite::rect_w(m_bg_sprite, w);
+        }
+        void bg_h(cU16 h) {
+            m_bg_h = h;
+            sprite::rect_h(m_bg_sprite, h);
+        }
+
+        Vec2F position() const  { return transform::position(m_transform); } void position(cVec2F p) { transform::position(m_transform, p); }
+
         std::vector<std::unique_ptr<BitmapText>> text_items;
 
         ~List() {
-            transform::erase(transform);
-            sprite::erase(bg_sprite);
+            transform::erase(m_transform);
+            sprite::erase(m_bg_sprite);
             text_items.clear();
         }
 
-        void draw(std::unique_ptr<Window>& window) {
-            sprite::draw(window, bg_sprite);
-            
-            for (auto& i : text_items) {
-                if (i) i->draw(window);
-            }
+        void make(cI32 transform, I32 bg_sprite, cU8 layer) {
+            m_transform = transform;
+            m_bg_sprite = bg_sprite;
+            sprite::transform(bg_sprite, transform);
+            sprite::layer(bg_sprite, layer);
+            sprite::rect(bg_sprite, { 0, 0, m_bg_w, m_bg_h });
         }
+        
     };
 }
 
@@ -201,6 +220,10 @@ export namespace sheet {
         
         void handle_menu_up();
         bool add_to_menu_up_bar(menu::Label menu);
+
+        void make_menu_up_list(menu::Label menu) {
+            m_menu_up_lists[menu].make(transform::make(), sprite::make("res/texture/editor/menu_bg.png"), MENU_BG_LAYER);
+        }
         void load_menu_up_list(menu::Label menu, const std::filesystem::path& level_dir_path);
         bool add_to_menu_up_list(menu::Label menu, const std::filesystem::path& level_path);
         bool remove_level(const std::filesystem::path& path);

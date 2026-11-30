@@ -1,9 +1,9 @@
-export module entity.particle.rock;
-import aabb;
+export module app.game.entity.particle.rock;
+import app.game.aabb;
 import app.config;
-import console;
-import entity.particle;
-import sprite;
+import core.console;
+import app.game.entity.particle;
+import core.sprite;
 
 export namespace entity {
     class ParticleRock : public Particle {

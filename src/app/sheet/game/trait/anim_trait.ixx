@@ -1,10 +1,8 @@
-module;
-#include <string>
-#include <map>
-export module anim.trait;
-import anim;
-import sprite;
-import types;
+export module app.game.trait.anim;
+import core.sprite;
+import core.types;
+import app.game.anim;
+import std;
 
 export namespace anim {
     class Trait {
@@ -19,11 +17,15 @@ export namespace anim {
             }
             return -1;
         }
-        void anim(const std::string s, cI32 id) {
-            m_anims[s] = id;
-        }
+        void anim(const std::string s, cI32 id) { m_anims[s] = id;      }
 
-        I32 current_anim() { return m_current_anim; } void current_anim(cI32 id) { m_current_anim = id; }
+        U8    anim_loop()           { return anim::loop(m_current_anim);   } void anim_loop(cU8 l)   { anim::loop(m_current_anim, l);  }
+        F32   anim_speed()          { return anim::speed(m_current_anim);  } void anim_speed(cF32 s) { anim::speed(m_current_anim, s); }
+        RectI anim_source()         { return anim::source(m_current_anim); }
+        void  anim_source_x(cI32 x) { anim::source_x(m_current_anim, x);   }        
+
+        I32   current_anim()        { return m_current_anim;               } void current_anim(cI32 id) { m_current_anim = id; }
+        Type  anim_type()           { return anim::type(m_current_anim);   }
 
         void set_anim(const std::string& s) {
             cI32 id = anim(s);
@@ -32,7 +34,7 @@ export namespace anim {
         }
         void reset_anim(const std::string& s) {
             m_current_anim = anim(s);
-            anim::loop(m_current_anim, 0);            
+            anim::loop(m_current_anim, 0);      
             anim::source_x(m_current_anim, anim::first_frame(m_current_anim) * anim::source(m_current_anim).w);
         }
     };

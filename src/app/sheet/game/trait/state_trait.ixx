@@ -1,6 +1,6 @@
-export module state.trait;
-import console;
-import types;
+export module app.game.trait.state;
+import core.console;
+import core.types;
 
 export namespace state {
     class Trait {
@@ -33,6 +33,7 @@ export namespace state {
         virtual void state_blocked(cF32 dt)    {}
         virtual void state_bounce(cF32 dt)     {}
         virtual void state_carried(cF32 dt)    {}
+        virtual void state_carry(cF32 dt)      {}
         virtual void state_charge(cF32 dt)     {}
         virtual void state_climb(cF32 dt)      {}
         virtual void state_dead(cF32 dt)       {}
@@ -43,10 +44,11 @@ export namespace state {
         virtual void state_heal(cF32 dt)       {}
         virtual void state_hurt(cF32 dt)       {}
         virtual void state_idle(cF32 dt)       {}
+        virtual void state_left(cF32 dt)       {}
         virtual void state_jump(cF32 dt)       {}
         virtual void state_ledge(cF32 dt)      {}
-        virtual void state_melee(cF32 dt)      {}
-        virtual void state_walk(cF32 dt)       {}
+        virtual void state_melee(cF32 dt)      {}        
+        virtual void state_right(cF32 dt)      {}
         virtual void state_run(cF32 dt)        {}
         virtual void state_shoot(cF32 dt)      {}
         virtual void state_sling(cF32 dt)      {}
@@ -54,6 +56,7 @@ export namespace state {
         virtual void state_swim(cF32 dt)       {}
         virtual void state_tossed(cF32 dt)     {}
         virtual void state_upended(cF32 dt)    {}
+        virtual void state_walk(cF32 dt)       {}
         virtual void state_wall_slide(cF32 dt) {}
         virtual void state_wall_jump(cF32 dt)  {}
 
@@ -74,11 +77,14 @@ export namespace state {
                 }
             }
 
+            if (m_state == state::Type::none) return;
+
             switch (m_state) {
                 case Type::attack:     state_attack(dt);     break;
                 case Type::blocked:    state_blocked(dt);    break;
                 case Type::bounce:     state_bounce(dt);     break;
                 case Type::carried:    state_carried(dt);    break;
+                case Type::carry:      state_carry(dt);      break;
                 case Type::charge:     state_charge(dt);     break;
                 case Type::climb:      state_climb(dt);      break;
                 case Type::dead:       state_dead(dt);       break;
@@ -89,10 +95,11 @@ export namespace state {
                 case Type::heal:       state_heal(dt);       break;
                 case Type::hurt:       state_hurt(dt);       break;
                 case Type::idle:       state_idle(dt);       break;
+                case Type::left:       state_left(dt);       break;
                 case Type::jump:       state_jump(dt);       break;
                 case Type::ledge:      state_ledge(dt);      break;
-                case Type::melee:      state_melee(dt);      break;
-                case Type::walk:       state_walk(dt);       break;
+                case Type::melee:      state_melee(dt);      break;                
+                case Type::right:      state_right(dt);      break;
                 case Type::run:        state_run(dt);        break;
                 case Type::shoot:      state_shoot(dt);      break;
                 case Type::sling:      state_sling(dt);      break;
@@ -100,6 +107,7 @@ export namespace state {
                 case Type::swim:       state_swim(dt);       break;
                 case Type::tossed:     state_tossed(dt);     break;
                 case Type::upended:    state_upended(dt);    break;
+                case Type::walk:       state_walk(dt);       break;
                 case Type::wall_slide: state_wall_slide(dt); break;
                 case Type::wall_jump:  state_wall_jump(dt);  break;
                 default:                                     break;

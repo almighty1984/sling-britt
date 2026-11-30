@@ -1,6 +1,6 @@
-module entity.bee;
-import console;
-import aabb;
+module app.game.entity.bee;
+import core.console;
+import app.game.aabb;
 
 namespace entity {
     void Bee::collide_x(aabb::cInfo our, aabb::cInfo other) {
@@ -63,14 +63,15 @@ namespace entity {
                 break;
             }
             case Type::player: {
-                if (other.owner->state() == state::Type::sling) {
+                console::log(class_name(), "::collide_x() player velocity x: ", other_velocity.x, "\n");
+                if (other.owner->state() == state::Type::sling or std::abs(other_velocity.x) > 3.0F) {                    
                     hurt(other.owner);        
                     return;
                 }
+                position_add_x(-overlap_x);
+                velocity_x(-our_velocity.x * 0.75F);
+                other.owner->velocity_x(our_velocity.x);
                 if (m_state == state::Type::attack) {
-                    position_add_x(-overlap_x);
-                    velocity_x(-our_velocity.x * 0.75F);
-                    other.owner->velocity_x(our_velocity.x);
                     other.owner->hurt(this);
                     m_next_state = state::Type::idle;
                     return;

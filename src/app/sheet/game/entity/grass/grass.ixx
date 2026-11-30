@@ -1,11 +1,11 @@
-export module entity.grass;
-import anim;
-import camera;
-import aabb;
-import console;
-import entity;
-import random;
-import sprite;
+export module app.game.entity.grass;
+import app.game.anim;
+import app.game.camera;
+import app.game.aabb;
+import core.console;
+import app.game.entity;
+import core.random;
+import core.sprite;
 
 export namespace entity {
     class Grass : public Object {
@@ -32,7 +32,7 @@ export namespace entity {
             cF32 other_mid_x = other_UL.x + other_extent.x / 2.0f;
 
             if (other_type == entity::Type::player and
-                (anim::type(other.owner->current_anim()) == anim::Type::run or anim::type(other.owner->current_anim()) == anim::Type::walk) and
+                (other.owner->anim_type() == anim::Type::sprint or other.owner->anim_type() == anim::Type::run) and
                 (sprite::rect(other.owner->sprite()).x == 64 or sprite::rect(other.owner->sprite()).x == 320)) {
                 return;
             }

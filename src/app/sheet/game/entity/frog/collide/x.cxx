@@ -1,6 +1,6 @@
-module entity.frog;
-import aabb;
-import console;
+module app.game.entity.frog;
+import app.game.aabb;
+import core.console;
 
 namespace entity {
     void Frog::collide_x(aabb::cInfo our, aabb::cInfo other) {
@@ -114,7 +114,10 @@ namespace entity {
                 break;
             }
             case Type::player: {
-                position_add_x(-overlap_x);
+                //if (other_DR.x + 1.0F > our_UL.x) return;
+
+                //position_add_x(-overlap_x);
+
                 if (other.owner->state() == state::Type::sling) {
                     //cVec2F aabb_vel = aabb::velocity(our.id);
                     //console::log("aabb vel: ", aabb_vel.x, " ", aabb_vel.y, "\n");
@@ -135,16 +138,20 @@ namespace entity {
 
                 //if (m_state == state::Type::swim) return;
 
+                //if (std::abs(our_velocity.x) < 2.0F) {
+                //    return;
+                //}
+
                 cF32 force_x = other_state == state::Type::duck ? 4.0F : 1.0F;
 
-                velocity_x(other_velocity.x * 0.5F);
-                other.owner->velocity_x(our_velocity.x * 0.25f);
+                //velocity_x(other_velocity.x * 0.5F);
+                //other.owner->velocity_x(our_velocity.x * 0.25F);
                 if (our_UL.x < other_UL.x) {
-                    velocity_add({ -1.0F, 0.0F });
-                    other.owner->velocity_add({ force_x, 0.0F });
+                    velocity_add({ -0.5F, -0.5F });
+                    //other.owner->velocity_add({ force_x, 0.0F });
                 } else {
-                    velocity_add({ 1.0F, 0.0F });
-                    other.owner->velocity_add({ -force_x, 0.0F });
+                    velocity_add({ 0.5F, -0.5F });
+                    //other.owner->velocity_add({ -force_x, 0.0F });
                 }
                 move_velocity_x(0.0F);
                 break;

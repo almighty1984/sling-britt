@@ -1,5 +1,5 @@
-module entity.bee;
-import random;
+module app.game.entity.bee;
+import core.random;
 
 namespace entity {
     void Bee::state_dead(cF32 dt) {
@@ -14,7 +14,7 @@ namespace entity {
             }
             Vec2F blood_vel = velocity() + move_velocity();
             particle::spawn_fan(this, 0.0F, 360.0F, 8,
-                                particle::Type::drop_blood,
+                                particle::Type::drop_hemolymph,
                                 position() + Vec2F{ 6.0F, -4.0F },
                                 blood_vel * 1.0F, 1.0F,
                                 state::Type::idle);

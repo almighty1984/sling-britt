@@ -1,4 +1,4 @@
-module entity.bee;
+module app.game.entity.bee;
 
 namespace entity {
     void Bee::state_attack(cF32 dt) {
@@ -26,8 +26,8 @@ namespace entity {
         sprite_is_upended(velocity().x < 0.0F);
 
         F32 radians = std::atan2(velocity().y, velocity().x);
-        if (radians < 0.0F) radians += PI * 2.0F;
-        cF32 degrees = radians * 180.0F / PI;
+        if (radians < 0.0F) radians += std::numbers::pi * 2.0F;
+        cF32 degrees = radians * 180.0F / std::numbers::pi;
         sprite_angle(degrees + 0.0F);
 
 

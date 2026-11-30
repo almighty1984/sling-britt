@@ -2,10 +2,10 @@ module;
 #include <filesystem>
 #include <string>
 
-export module sprite.config;
-import sprite;
-import sprite.trait;
-import types;
+export module core.config.sprite;
+import core.sprite;
+import core.trait.sprite;
+import core.types;
 
 export I32 sprite::parse_config(const std::string& text, cI32 transform, cU8 layer, cVec2F start_offset) {
     if (text.find("Sprite", 0) == std::string::npos) {
@@ -187,11 +187,13 @@ export I32 sprite::parse_config(const std::string& text, cI32 transform, cU8 lay
             } else {
                 sprite::origin(sprite, sprite_origin);
             }
+            sprite::start_origin(sprite, sprite::origin(sprite));
 
             sprite::offset(sprite, start_offset + sprite_offset); // Add to already set level offset
-
             sprite::start_offset(sprite, sprite::offset(sprite));
             //m_start_sprite_offset = sprite::offset(m_sprite);
+
+            
 
             sprite::transform(sprite, transform);
             //console::log(path, " is_hidden: ", sprite_is_hidden, "\n");

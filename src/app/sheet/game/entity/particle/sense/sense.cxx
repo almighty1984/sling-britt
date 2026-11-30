@@ -1,8 +1,8 @@
-module entity.particle.sense;
+module app.game.entity.particle.sense;
 
 namespace entity {
     void ParticleSense::collide_x(aabb::cInfo our, aabb::cInfo other) {
-        if (!m_parent or other.owner->is_dead() or m_parent == other.owner or m_parent->is_blocked()) return;
+        if (!m_parent or m_parent == other.owner or m_parent->is_blocked()) return;
         cVec2F other_velocity = other.owner->velocity();
         
         if (other_velocity.y >= 5.0F) {
@@ -35,6 +35,10 @@ namespace entity {
             case Type::clip_LD:
             case Type::clip_RD:
             case Type::clip_ledge:
+            case Type::clip_ledge_L:
+            case Type::clip_ledge_R:
+            case Type::clip_ledge_L_50:
+            case Type::clip_ledge_R_50:
             case Type::slope_L_1x1:
             case Type::slope_L_2x1_0:
             case Type::slope_L_2x1_1:
@@ -52,6 +56,9 @@ namespace entity {
                 }
                 break;
             }
+            case Type::particle_sense: {
+                break;
+            }
             case Type::brick:
             case Type::bug:
             case Type::frog:
@@ -67,7 +74,13 @@ namespace entity {
                 }
                 m_parent->add_sensed(other.owner);
                 //m_parent->sensed_position(position());
-                m_is_to_erase = other_type != Type::particle_health and m_parent->type() != Type::mole;
+
+                //if (other_type == Type::brick) {
+                //    console::log("sensed brick\n");
+                //}
+                if (!other.owner->is_dead()) {
+                    m_is_to_erase = other_type != Type::particle_health and m_parent->type() != Type::mole;
+                }
                 break;
             }
             case Type::particle_brick: {

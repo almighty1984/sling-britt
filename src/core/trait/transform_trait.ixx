@@ -1,9 +1,9 @@
 module;
 #include <string>
 
-export module transform.trait;
-import transform;
-import types;
+export module core.trait.transform;
+import core.transform;
+import core.types;
 
 export namespace transform {
     class Trait {
@@ -22,6 +22,8 @@ export namespace transform {
         void  position_add_y(cF32 y)       const { transform::position_add_y(m_transform, y);         }
         Vec2F start_position()             const { return transform::start_position(m_transform);     }
         void  start_position(cVec2F p)     const { transform::start_position(m_transform, p);         }
+        void  start_position_x(cF32 x)     const { transform::start_position_x(m_transform, x);       }
+        void  start_position_y(cF32 y)     const { transform::start_position_y(m_transform, y);       }
         Vec2F velocity()                   const { return transform::velocity(m_transform);           }
         void  velocity(cVec2F v)           const { transform::velocity(m_transform, v);               }
         void  velocity_x(cF32 x)           const { transform::velocity_x(m_transform, x);             }
@@ -29,6 +31,10 @@ export namespace transform {
         void  velocity_add(cVec2F v)       const { transform::velocity_add(m_transform, v);           }
         void  velocity_add_x(cF32 x)       const { transform::velocity_add_x(m_transform, x);         }
         void  velocity_add_y(cF32 y)       const { transform::velocity_add_y(m_transform, y);         }
+        Vec2F start_velocity()             const { return transform::start_velocity(m_transform);     }
+        void  start_velocity(cVec2F v)     const { transform::start_velocity(m_transform, v);         }
+        void  start_velocity_x(cF32 x)     const { transform::start_velocity_x(m_transform, x);       }
+        void  start_velocity_y(cF32 y)     const { transform::start_velocity_y(m_transform, y);       }
         Vec2F move_velocity()              const { return transform::move_velocity(m_transform);      }
         void  move_velocity(cVec2F v)      const { transform::move_velocity(m_transform, v);          }
         void  move_velocity_x(cF32 x)      const { transform::move_velocity_x(m_transform, x);        }
@@ -61,11 +67,6 @@ export namespace transform {
         void  start_max_velocity(cVec2F m) const { transform::start_max_velocity(m_transform, m);     }
         void  start_max_velocity_x(cF32 x) const { transform::start_max_velocity_x(m_transform, x);   }
         void  start_max_velocity_y(cF32 y) const { transform::start_max_velocity_y(m_transform, y);   }
-
-        Vec2F direction() const   { return transform::direction(m_transform); }
-        void  direction(cVec2F d) { transform::direction(m_transform, d);     }
-        void  direction_x(cF32 x) { transform::direction_x(m_transform, x);   }
-        void  direction_y(cF32 y) { transform::direction_y(m_transform, y);   }
     };
     bool parse_config(const std::string& text, Trait* owner);
 }

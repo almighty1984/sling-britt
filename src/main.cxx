@@ -1,6 +1,6 @@
 import app;
 import app.config;
-import types;
+import core.types;
 import std;
 
 int main() {

@@ -1,10 +1,10 @@
-module entity.player;
+module app.game.entity.player;
 import app.config;
-import aabb;
-import camera;
-import console;
-import health;
-import particle_system;
+import app.game.aabb;
+import app.game.camera;
+import core.console;
+import app.game.health;
+import app.game.particle_spawn;
 
 namespace entity {
     void Player::state_duck(cF32 dt) {
@@ -16,7 +16,7 @@ namespace entity {
 
             sprite::is_hidden(m_sling_shot_sprite, true);
             sprite::is_hidden(m_sling_shot_bg_sprite, true);
-            sprite::is_hidden(m_target_sprite, true);
+            //sprite::is_hidden(m_target_sprite, true);
 
             reset_anim("duck");
 

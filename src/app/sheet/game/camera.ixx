@@ -1,14 +1,15 @@
-export module camera;
-import console;
-import random;
-import transform;
-import types;
+export module app.game.camera;
+import core.console;
+import core.random;
+import core.transform;
+import core.types;
 import std;
 
 static inline std::set<I32> s_transforms;
 
-static inline Vec2F s_shake_min = {},
-                    s_shake_max = {};
+static inline Vec2F s_shake_min    = {},
+                    s_shake_max    = {},
+                    s_shake_offset = {};
 static inline F32 s_shake_dec     = 0.0F,
                   s_sum_shake_dec = 0.0F;
 
@@ -19,13 +20,16 @@ static inline U8 s_shake_time_spacing = 0;
 static inline U16 s_time_focus_idle   = 0,
                   s_time_focus_idle_until_recenter = 100;
 
+static inline Vec2F s_speed = { 0.002F, 0.002F };
+
+static inline Vec2F s_velocity = { 0.0F, 0.0F };
 
 export namespace camera {
+    Vec2F velocity() { return s_velocity; }
+
     I32   focus_transform = -1;
     Vec2F focal_point      = { 160.0F, 90.0F };
-    Vec2F speed            = { 0.0625F, 0.0625F };
     Vec2F position         = { 0.0F, 0.0F };
-    Vec2F difference       = { 0.0F, 0.0F };
 
     Vec2I level_scroll_limit = { U16_MAX, U16_MAX };
 
@@ -45,10 +49,10 @@ export namespace camera {
     }
     void clear() {
         focus_transform = -1;
-        s_transforms.clear();
         position = { 0.0F, 0.0F };
-        difference = { 0.0F, 0.0F };
         level_scroll_limit = { U16_MAX, U16_MAX };
+        s_transforms.clear();
+        s_velocity = { 0.0F, 0.0F };
     }
     void set_position(cVec2F p) {
         position = p;
@@ -99,11 +103,11 @@ export namespace camera {
         cI32 random_x = random::number((U16)s_shake_min.x, (U16)s_shake_max.x);
         cI32 random_y = random::number((U16)s_shake_min.y, (U16)s_shake_max.y);
         if (s_time_left_shaking == s_time_to_shake) {
-            focus_offset.x = random::number(0, 1) ? random_x : -random_x;
-            focus_offset.y = random::number(0, 1) ? random_y : -random_y;
+            s_shake_offset.x = random::number(0, 1) ? random_x : -random_x;
+            s_shake_offset.y = random::number(0, 1) ? random_y : -random_y;
         } else {
-            focus_offset.x = random::number(0, 1) ? random_x : -random_x;
-            focus_offset.y = random::number(0, 1) ? random_y : -random_y;
+            s_shake_offset.x = random::number(0, 1) ? random_x : -random_x;
+            s_shake_offset.y = random::number(0, 1) ? random_y : -random_y;
         }
 
         s_shake_min.x *= (1.0F - s_sum_shake_dec);
@@ -131,35 +135,35 @@ export namespace camera {
              recenter_acc  = 0.25F;
 
         // move camera left or right to see ahead
-        if (transform::velocity(focus_transform).x < 0.0F or (is_offset_with_direction and transform::direction(focus_transform).x < 0.0F)) {
-            s_time_focus_idle = 0;
-            if (direction_offset_amount > 0.0F and focus_offset.x > -direction_offset_amount) {
-                focus_offset.x -= direction_acc;
-            }
-        }
-        else if (transform::velocity(focus_transform).x > 0.0F or (is_offset_with_direction and transform::direction(focus_transform).x > 0.0F)) {
-            s_time_focus_idle = 0;
-            if (direction_offset_amount > 0.0F and focus_offset.x < direction_offset_amount) {
-                focus_offset.x += direction_acc;
-            }
-        }
-        else if (is_idle_recentered) {
-            ++s_time_focus_idle;
-            if (s_time_focus_idle > s_time_focus_idle_until_recenter) {
-                if      (focus_offset.x < 0.0F) focus_offset.x += recenter_acc;
-                else if (focus_offset.x > 0.0F) focus_offset.x -= recenter_acc;
-
-                if      (focus_offset.y < 0.0F) focus_offset.y += recenter_acc;
-                else if (focus_offset.y > 0.0F) focus_offset.y -= recenter_acc;
-
-                if (focus_offset.x > -recenter_acc and camera::focus_offset.x < recenter_acc and
-                    focus_offset.y > -recenter_acc and camera::focus_offset.y < recenter_acc) {
-                    focus_offset = {};
-                    s_time_focus_idle = 0;
-                }
-            }
-        }
-
+        //if (transform::velocity(focus_transform).x < 0.0F or (is_offset_with_direction and transform::direction(focus_transform).x < 0.0F)) {
+        //    s_time_focus_idle = 0;
+        //    if (direction_offset_amount > 0.0F and focus_offset.x > -direction_offset_amount) {
+        //        focus_offset.x -= direction_acc;
+        //    }
+        //}
+        //else if (transform::velocity(focus_transform).x > 0.0F or (is_offset_with_direction and transform::direction(focus_transform).x > 0.0F)) {
+        //    s_time_focus_idle = 0;
+        //    if (direction_offset_amount > 0.0F and focus_offset.x < direction_offset_amount) {
+        //        focus_offset.x += direction_acc;
+        //    }
+        //}
+        
+        //if (is_idle_recentered) {
+        //    ++s_time_focus_idle;
+        //    if (s_time_focus_idle > s_time_focus_idle_until_recenter) {
+        //        if      (focus_offset.x < 0.0F) focus_offset.x += recenter_acc;
+        //        else if (focus_offset.x > 0.0F) focus_offset.x -= recenter_acc;
+        //
+        //        if      (focus_offset.y < 0.0F) focus_offset.y += recenter_acc;
+        //        else if (focus_offset.y > 0.0F) focus_offset.y -= recenter_acc;
+        //
+        //        if (focus_offset.x > -recenter_acc and focus_offset.x < recenter_acc and
+        //            focus_offset.y > -recenter_acc and focus_offset.y < recenter_acc) {
+        //            focus_offset = {};
+        //            s_time_focus_idle = 0;
+        //        }
+        //    }
+        //}
 
         if (s_time_left_shaking > 0) {
             //console::log("camera::update() time left shaking: ", time_left_shaking, " ", shake_min.x, " ", shake_max.x, "\n");
@@ -185,56 +189,69 @@ export namespace camera {
             focal_point.y = view.h / 2.0F + 48.0F;
         }
 
+        if      (focus_offset.x < -128.0F) focus_offset.x = -128.0F;
+        else if (focus_offset.x >  128.0F) focus_offset.x =  128.0F;
+        if      (focus_offset.y <  -64.0F) focus_offset.y = -64.0F;
+        else if (focus_offset.y >   64.0F) focus_offset.y =  64.0F;
+        
+        //console::log("camera:update() focus offset: ", focus_offset.x, " ", focus_offset.y, "\n");
+
         //difference = { 0.0F, 0.0F };
         if (transform::position(focus_transform).x + focus_offset.x > focal_point.x or
             transform::position(focus_transform).x + focus_offset.x < focal_point.x) {
-            difference.x = (transform::position(focus_transform).x + focus_offset.x - focal_point.x) * speed.x;
+            F32 diff_x = (transform::position(focus_transform).x + focus_offset.x + s_shake_offset.x - focal_point.x);
+            F32 speed_x = s_speed.x * std::abs(diff_x);
 
-            if (difference.x < 0.0F and position.x <= 0.0F) {
-                difference.x = -position.x;
+            s_velocity.x = diff_x * speed_x;
+
+            if (s_velocity.x < 0.0F and position.x <= 0.0F) {
+                s_velocity.x = -position.x;
             }
-            else if (difference.x > 0.0F and position.x >= level_scroll_limit.x) {
-                difference.x = level_scroll_limit.x - position.x;
+            else if (s_velocity.x > 0.0F and position.x >= level_scroll_limit.x) {
+                s_velocity.x = level_scroll_limit.x - position.x;
             }
             else {
                 // slow down at level edges
-                if (difference.x < 0.0F and position.x < difference.x * -10.0F) {
-                    difference.x = -position.x / 20.0F;
+                if (s_velocity.x < 0.0F and position.x < s_velocity.x * -10.0F) {
+                    s_velocity.x = -position.x / 20.0F;
                 }
-                else if (difference.x > 0.0F and position.x > level_scroll_limit.x - difference.x * 10.0F) {
-                    difference.x = -(position.x - level_scroll_limit.x) / 20.0F;
+                else if (s_velocity.x > 0.0F and position.x > level_scroll_limit.x - s_velocity.x * 10.0F) {
+                    s_velocity.x = -(position.x - level_scroll_limit.x) / 20.0F;
                 }
             }
             for (auto& i : s_transforms) {
-                transform::position(i, transform::position(i) - Vec2F{ difference.x, 0.0F });
-                transform::start_position(i, transform::start_position(i) - Vec2F{ difference.x, 0.0F });
+                transform::position(i, transform::position(i) - Vec2F{ s_velocity.x, 0.0F });
+                transform::start_position(i, transform::start_position(i) - Vec2F{ s_velocity.x, 0.0F });
             }
-            position.x += difference.x;
+            position.x += s_velocity.x;
         }
         if (transform::position(focus_transform).y + focus_offset.y > focal_point.y or
             transform::position(focus_transform).y + focus_offset.y < focal_point.y) {
-            difference.y = (transform::position(focus_transform).y + focus_offset.y - focal_point.y) * speed.y;
+            F32 diff_y = (transform::position(focus_transform).y + focus_offset.y + s_shake_offset.y - focal_point.y);
+            F32 speed_y = s_speed.y * std::abs(diff_y);
 
-            if (difference.y < 0.0F and position.y <= 0.0F) {
-                difference.y = -position.y;
+            s_velocity.y = diff_y * speed_y;
+
+            if (s_velocity.y < 0.0F and position.y <= 0.0F) {
+                s_velocity.y = -position.y;
             }
-            else if (difference.y > 0.0F and position.y >= level_scroll_limit.y) {
-                difference.y = level_scroll_limit.y - position.y;
+            else if (s_velocity.y > 0.0F and position.y >= level_scroll_limit.y) {
+                s_velocity.y = level_scroll_limit.y - position.y;
             }
             else {
                 // slow down at level edges
-                if (difference.y < 0.0F and position.y < difference.y * -10.0F) {
-                    difference.y = -position.y / 20.0F;
+                if (s_velocity.y < 0.0F and position.y < s_velocity.y * -10.0F) {
+                    s_velocity.y = -position.y / 20.0F;
                 }
-                else if (difference.y > 0.0F and position.y > level_scroll_limit.y - difference.y * 10.0F) {
-                    difference.y = -(position.y - level_scroll_limit.y) / 20.0F;
+                else if (s_velocity.y > 0.0F and position.y > level_scroll_limit.y - s_velocity.y * 10.0F) {
+                    s_velocity.y = -(position.y - level_scroll_limit.y) / 20.0F;
                 }
             }
             for (auto& i : s_transforms) {
-                transform::position(i, transform::position(i) - Vec2F{ 0.0F, difference.y });
-                transform::start_position(i, transform::start_position(i) - Vec2F{ 0.0F, difference.y });
+                transform::position(i, transform::position(i) - Vec2F{ 0.0F, s_velocity.y });
+                transform::start_position(i, transform::start_position(i) - Vec2F{ 0.0F, s_velocity.y });
             }
-            position.y += difference.y;
+            position.y += s_velocity.y;
         }
     }
 }

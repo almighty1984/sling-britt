@@ -1,23 +1,25 @@
-module entity.particle.brick;
+module app.game.entity.particle.brick;
 import app.config;
-import particle_system;
+import app.game.particle_spawn;
 
 namespace entity {
     void ParticleBrick::collide_y(aabb::cInfo our, aabb::cInfo other) {
-        if (!other.owner or other.owner->is_dead()) return;
+        if (!other.owner) return;
 
-        cVec2F our_UL = aabb::UL(our.id);
-        cVec2F our_DR = aabb::DR(our.id);
-        cVec2F other_UL = aabb::UL(other.id);
-        cVec2F other_DR = aabb::DR(other.id);
+        cVec2F our_UL       = aabb::UL(our.id);
+        cVec2F our_DR       = aabb::DR(our.id);
+        cVec2F our_center   = aabb::center(our.id);
+        cVec2F our_velocity = velocity();
 
-        cType other_type = other.owner->type();
-        aabb::cName   other_name = aabb::name(other.id);
+        cVec2F       other_UL       = aabb::UL(other.id);
+        cVec2F       other_DR       = aabb::DR(other.id);
+        cVec2F       other_center   = aabb::center(other.id);
+        cVec2F       other_velocity = other.owner->velocity();
+        cType        other_type     = other.owner->type();
+        state::cType other_state    = other.owner->state();
+        aabb::cName  other_name     = aabb::name(other.id);
 
         cF32 overlap_y = our_UL.y < other_UL.y ? our_DR.y - other_UL.y : -(other_DR.y - our_UL.y);
-
-        cVec2F other_velocity = other.owner->velocity();
-        cVec2F our_velocity = velocity();
 
         bool is_to_play_bounce = false;
 
@@ -32,7 +34,7 @@ namespace entity {
                     position_add_y(-overlap_y);
                     velocity_y(velocity().y * -1.0F);
 
-                    if (our_velocity.y <= -m_play_bounce_vel) {
+                    if (our_velocity.y <= -m_bounce_sound_min_velocity) {
                         is_to_play_bounce = true;
                     }
                 }
@@ -50,7 +52,7 @@ namespace entity {
 
                 velocity_x(velocity().x * 0.5F);
 
-                if (our_velocity.y >= m_play_bounce_vel) {
+                if (our_velocity.y >= m_bounce_sound_min_velocity) {
                     is_to_play_bounce = true;
                 }
                 break;
@@ -58,22 +60,30 @@ namespace entity {
             case Type::bridge: {
                 if (our_UL.y > other_UL.y) return;
 
-                position_add_y(-overlap_y);
-                velocity_y(velocity().y * -0.5F);
-                if (velocity().y >= -acceleration().y and velocity().y <= acceleration().y) {
-                    velocity_y(0.0F);
-                }
+                position_add_y(-overlap_y * 0.25F);
+                
                 move_velocity({});
 
-                velocity_x(velocity().x * 0.5F);
+                velocity_x(our_velocity.x * 0.5F);
 
-                if (our_velocity.y >= m_play_bounce_vel) {
+                if (our_velocity.y >= m_bounce_sound_min_velocity) {
                     is_to_play_bounce = true;
+                    velocity_y(our_velocity.y * -0.5F);
+                    m_is_on_ground = false;
+                    m_is_on_slope = false;                    
+                } else {
+                    velocity_y(our_velocity.y * 0.5F);
+                    m_is_on_ground = true;
+                    m_is_on_slope = true;
                 }
                 break;
             }
             case Type::clip:
             case Type::clip_ledge:
+            case Type::clip_ledge_L:
+            case Type::clip_ledge_R:
+            case Type::clip_ledge_L_50:
+            case Type::clip_ledge_R_50:
             case Type::clip_UD: {
                 if (our_velocity.y < 0.0F and our_DR.y < other_DR.y) return;
                 if (our_velocity.y > 0.0F and our_UL.y > other_UL.y) return;
@@ -87,15 +97,34 @@ namespace entity {
 
                 velocity_x(our_velocity.x * 0.5F);
 
-                if (our_velocity.y >= m_play_bounce_vel) {
+                if (our_velocity.y >= m_bounce_sound_min_velocity) {
                     is_to_play_bounce = true;
                 }
+                m_is_on_ground = true;
+                m_is_on_slope = false;
                 break;
             }
             case Type::clip_U:
             case Type::clip_U_50:
-            case Type::slope_U: {
-                if (our_velocity.y < 0.0F) return;
+            case Type::slope_U:
+            case Type::spring_U: {
+                //if (our_UL.y > other_UL.y) return;
+
+                if (other_type == Type::spring_U) {  
+                    if (other_state == state::Type::dead and other.owner->time_in_state() < 2) {
+                        F32 diff_x = position_on_level().x - (other.owner->start_offset().x + 16.0F);
+                        if (diff_x == 0.0F) {
+                            diff_x = random::number(-1, 1) / 10.0F;
+                        }
+                        //console::log(class_name(), " diff_x: ", diff_x, " vel y: ", velocity().y, "\n");
+                        velocity_x(diff_x * 0.1F);
+                        
+                        F32 dec_y = 1.0F / std::abs(diff_x);
+                        velocity_y(-4.0F - dec_y);
+                        return;
+                    }
+                    if (other_name != aabb::Name::down) return;
+                }
                 //if (velocity().y > 0.0F and our_UL.y > other_DR.y) return;
 
                 position_add_y(-overlap_y);
@@ -108,11 +137,13 @@ namespace entity {
 
                 move_velocity({});
 
-                velocity_x(our_velocity.x * 0.5F);
+                velocity_x(velocity().x * 0.5F);
 
-                if (our_velocity.y >= m_play_bounce_vel) {
+                if (our_velocity.y >= m_bounce_sound_min_velocity) {
                     is_to_play_bounce = true;
                 }
+                m_is_on_ground = true;
+                m_is_on_slope = false;
                 break;
             }
             case Type::clip_D:
@@ -127,27 +158,27 @@ namespace entity {
                 move_velocity({});
 
                 velocity_x(our_velocity.x * 0.5F);
-                if (our_velocity.y <= -m_play_bounce_vel) {
+                if (our_velocity.y <= -m_bounce_sound_min_velocity) {
                     is_to_play_bounce = true;
                 }
                 break;
             }
             case Type::frog: {
-                if (std::abs(velocity().y) >= 2.0F and !other.owner->is_hurting()) {
-                    other.owner->hurt(this);
-                    cVec2F hit_pos = position() + Vec2F{ -8.0F, -8.0F };
-
-                    if (!sound_is_playing("melee")) {
-                        sound_position("melee", { hit_pos.x - app::config::extent().x / 2.0F,
-                                                  hit_pos.y - app::config::extent().y / 2.0F });
-                        sound_play("melee");
-                    }
-
-                    particle::spawn(this, particle::Type::hit, hit_pos, {});
-                }
+                //if (std::abs(velocity().y) >= 2.0F and !other.owner->is_hurting()) {
+                //    other.owner->hurt(this);
+                //    cVec2F hit_pos = position() + Vec2F{ -8.0F, -8.0F };
+                //
+                //    if (!sound_is_playing("melee")) {
+                //        sound_position("melee", { hit_pos.x - app::config::extent().x / 2.0F,
+                //                                  hit_pos.y - app::config::extent().y / 2.0F });
+                //        sound_play("melee");
+                //    }
+                //    particle::spawn(this, particle::Type::hit, hit_pos, {});
+                //}
                 if (our_UL.y < other_UL.y) {
                     position_add_y(-overlap_y);
-                    velocity_y(velocity().y * -1.0F);
+                    velocity_y(velocity().y * -0.5F);
+                    velocity_x((our_center.x - other_center.x) / 8.0F);
                 }
                 break;
             }
@@ -180,9 +211,11 @@ namespace entity {
                 sprite_angle(45.0F);
 
                 velocity_x(velocity().x * 0.5F);
-                if (our_velocity.y >= m_play_bounce_vel) {
+                if (our_velocity.y >= m_bounce_sound_min_velocity) {
                     is_to_play_bounce = true;
                 }
+                m_is_on_ground = true;
+                m_is_on_slope = true;
                 break;
             }
             case Type::slope_R_1x1: {
@@ -195,9 +228,11 @@ namespace entity {
                 sprite_angle(135.0F);
 
                 velocity_x(velocity().x * 0.5F);
-                if (our_velocity.y >= m_play_bounce_vel) {
+                if (our_velocity.y >= m_bounce_sound_min_velocity) {
                     is_to_play_bounce = true;
                 }
+                m_is_on_ground = true;
+                m_is_on_slope = true;
                 break;
             }
             case Type::slope_L_2x1_0:
@@ -211,9 +246,11 @@ namespace entity {
                 sprite_angle(67.5F);
 
                 velocity_x(our_velocity.x * 0.5F);
-                if (our_velocity.y > m_play_bounce_vel) {
+                if (our_velocity.y > m_bounce_sound_min_velocity) {
                     is_to_play_bounce = true;
                 }
+                m_is_on_ground = true;
+                m_is_on_slope = true;
                 break;
             }
             case Type::slope_R_2x1_0:
@@ -227,9 +264,11 @@ namespace entity {
                 sprite_angle(112.5F);
 
                 velocity_x(our_velocity.x * 0.5F);
-                if (our_velocity.y >= m_play_bounce_vel) {
+                if (our_velocity.y >= m_bounce_sound_min_velocity) {
                     is_to_play_bounce = true;
                 }
+                m_is_on_ground = true;
+                m_is_on_slope = true;
                 break;
             }
             case Type::player: {
@@ -242,20 +281,7 @@ namespace entity {
                 break;
             }
             case Type::particle_down_thrust: {
-                if (is_hurting() or !other.owner->parent()) return;
-                m_time_left_hurt = 30;
-
-                position_add({ 0.0F, -2.0F });
-                velocity_x(other_velocity.x * 0.2F);
-
-                cF32 diff_x = (other.owner->parent()->position().x + 4.0F) - (position().x + 2.0F);
-                cF32 vel_y = (-2.0F / std::abs(diff_x)) - 2.0F;
-
-                cF32 vel_x = 1.0F / diff_x + (diff_x < 0.0F ? -2.0F : 2.0F);
-                console::log("vel_x: ", vel_x, "\n");
-
-                velocity_y(vel_x);
-                velocity_y(vel_y);
+                collide_x(our, other);
                 break;
             }
             case Type::particle_brick: {
@@ -272,7 +298,7 @@ namespace entity {
 
                 //velocity_x(velocity().x * -0.9F);
                 break;
-            }
+            }            
             case Type::train_saw: {
                 position_add_y(-overlap_y);
                 cVec2F aabb_vel = aabb::velocity(other.id);

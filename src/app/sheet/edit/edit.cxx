@@ -1,8 +1,8 @@
-module sheet.edit;
-import console;
-import transform;
-import sprite;
-import types;
+module app.edit;
+import core.console;
+import core.transform;
+import core.sprite;
+import core.types;
 
 namespace sheet {
     Edit::Edit(cU16 window_w, cU16 window_h, const std::filesystem::path& level_path) {
@@ -10,7 +10,7 @@ namespace sheet {
         for (U8 i = 0; i < NUM_VISIBLE_LAYERS; ++i) {
             m_visible_layers.insert(i);
         }
-        m_type = m_transition_to = m_transition_from = Type::edit;
+        m_type = m_to = m_from = Type::edit;
 
         //load_types_from_text_file("edit.cfg");
 
@@ -47,22 +47,11 @@ namespace sheet {
         transform::position(m_menu_up_transform, { 0.0F, -8.0F });
 
         add_to_menu_up_bar(menu::Label::open);
-        add_to_menu_up_bar(menu::Label::import);
-
-        m_menu_up_lists[menu::Label::open].transform = transform::make();        
-        m_menu_up_lists[menu::Label::open].bg_sprite = sprite::make("res/texture/editor/menu_bg.png");        
-
-        console::log("sheet::Edit::Edit bg_h: ", m_menu_up_lists[menu::Label::open].bg_h, "\n");
-
-        sprite::layer(m_menu_up_lists[menu::Label::open].bg_sprite, MENU_BG_LAYER);
-        sprite::transform(m_menu_up_lists[menu::Label::open].bg_sprite, m_menu_up_lists[menu::Label::open].transform);
-
-        m_menu_up_lists[menu::Label::import].transform = transform::make();
-        m_menu_up_lists[menu::Label::import].bg_sprite = sprite::make("res/texture/editor/menu_bg.png");        
-        sprite::layer(m_menu_up_lists[menu::Label::import].bg_sprite, MENU_TEXT_LAYER);
-        sprite::transform(m_menu_up_lists[menu::Label::import].bg_sprite, m_menu_up_lists[menu::Label::import].transform);
-
+        make_menu_up_list(menu::Label::open);
         load_menu_up_list(menu::Label::open, std::filesystem::current_path() / "res" / "level");
+
+        add_to_menu_up_bar(menu::Label::import);
+        make_menu_up_list(menu::Label::import);
         load_menu_up_list(menu::Label::import, std::filesystem::current_path() / "res" / "prefab");                
 
         m_menu_down_transform = transform::make();

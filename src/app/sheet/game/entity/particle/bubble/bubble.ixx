@@ -1,7 +1,7 @@
-export module entity.particle.bubble;
-import console;
-import entity.particle;
-import aabb;
+export module app.game.entity.particle.bubble;
+import core.console;
+import app.game.entity.particle;
+import app.game.aabb;
 
 export namespace entity {
     class ParticleBubble : public Particle {

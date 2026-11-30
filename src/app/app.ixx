@@ -1,23 +1,23 @@
 export module app;
-import aabb;
-import anim;
-import console;
-import bitmap_text;
-import health;
-import input;
-import level_config;
-import line;
-import music;
-import sprite;
-import sheet;
-import sheet.edit;
-import sheet.game;
-import sheet.game.save;
-import sheet.menu;
-import sheet.overlay;
-import transform;
-import types;
-import window;
+import app.game.aabb;
+import app.game.anim;
+import app.game.level_config;
+import app.game.health;
+import core.console;
+import core.bitmap_text;
+import core.input;
+import core.line;
+import core.music;
+import core.sprite;
+import core.sheet;
+import app.edit;
+import app.game;
+import app.game.save;
+import app.menu;
+import app.overlay;
+import core.transform;
+import core.types;
+import core.window;
 import std;
 
 cU32 processor_count = std::thread::hardware_concurrency();
@@ -41,9 +41,8 @@ export namespace app {
         std::filesystem::path     m_level_path,
                                   m_level_path_to_save;
 
-        U8 m_time_left_player_save = 0,
-            m_time_to_player_save = 50;
-
+        U8 m_time_left_player_save =  0,
+            m_time_to_player_save  = 50;
     public:
         App() = delete;
         App(cU16 w, cU16 h, cU8 scale, const char* title) {
@@ -64,14 +63,14 @@ export namespace app {
             m_level_path_to_save = p;
         }
 
-        sheet::Object* get_sheet(sheet::cType type) {
-            for (auto it = m_sheet_objects.begin(); it != m_sheet_objects.end(); ++it) {
-                if ((*it) and (*it)->type() == type) {
-                    return (*it);
-                }
-            }
-            return nullptr;
-        }
+        //sheet::Object* get_sheet(sheet::cType type) {
+        //    for (auto it = m_sheet_objects.begin(); it != m_sheet_objects.end(); ++it) {
+        //        if ((*it) and (*it)->type() == type) {
+        //            return (*it);
+        //        }
+        //    }
+        //    return nullptr;
+        //}
 
         void add_sheet(sheet::cType sheet) {
             console::log("App::add_state() sheet: ", sheet::to_string(sheet), "\n");
@@ -105,16 +104,16 @@ export namespace app {
             }            
         }
 
-        bool transition_sheet(sheet::cType from, sheet::cType to) {
-            if (from == sheet::Type::none or to == sheet::Type::none) return false;
+        bool transition_sheet(sheet::Object* sheet) {
+            if (!sheet) return false;
+
+            sheet::cType from = sheet->from();
+            sheet::cType to   = sheet->to();
+
+            if (to == sheet::Type::none) return false;
 
             //console::log("App::transition_sheet() num sheets: ", m_sheet_objects.size(), "\n");
 
-            sheet::Object* sheet = get_sheet(from);
-            if (!sheet) {
-                //console::error("App::transition_sheet() ", sheet::to_string(from), " not found!\n");
-                return false;
-            }
                         
             for (auto it = m_sheet_objects.begin(); it != m_sheet_objects.end(); ++it) {
                 if ((*it) and sheet == (*it)) {
@@ -124,34 +123,47 @@ export namespace app {
 
                     delete (*it);
                     switch (to) {
-                    case sheet::Type::game:
-                        m_level_path = LevelConfig::level_path(sheet->start_info().type);
+                        case sheet::Type::game: {
+                            m_level_path = LevelConfig::level_path(sheet->start_info().type);
 
-                        if (m_level_path.empty()) {
-                            m_level_path = sheet::game::read_save(0);
-                            console::log("App::transistion_sheet() read_player_save(): ", m_level_path, "\n");
                             if (m_level_path.empty()) {
-                                console::log("App::transition_sheet() level path empty!\n");
-                                m_level_path = "res/level/test.bin";
+                                m_level_path = sheet::game::read_save(0);
+                                console::log("App::transistion_sheet() read_player_save(): ", m_level_path, "\n");
+                                if (m_level_path.empty()) {
+                                    console::log("App::transition_sheet() level path empty!\n");
+                                    m_level_path = "res/level/test.bin";
+                                }
                             }
-                        }
-                        LevelConfig::load(m_level_path);
-                        LevelConfig::stop_music();
+                            LevelConfig::load(m_level_path);
+                            LevelConfig::stop_music();
 
-                        (*it) = new sheet::Game(m_window->w(), m_window->h(), m_level_path, start_info);
-                        break;
-                    case sheet::Type::edit:
-                        (*it) = new sheet::Edit(m_window->w(), m_window->h(), m_level_path);
-                        break;
-                    case sheet::Type::menu_options:
-                        (*it) = new sheet::MenuOptions(m_window->w(), m_window->h());
-                        break;
-                    case sheet::Type::menu_start:
-                        (*it) = new sheet::MenuStart(m_window->w(), m_window->h());
-                        break;
+                            (*it) = new sheet::Game(m_window->w(), m_window->h(), m_level_path, start_info);
+                            break;
+                        }
+                        case sheet::Type::edit: {
+                            (*it) = new sheet::Edit(m_window->w(), m_window->h(), m_level_path);
+                            break;
+                        }
+                        case sheet::Type::menu_options: {
+                            (*it) = new sheet::MenuOptions(m_window->w(), m_window->h());
+                            break;
+                        }
+                        case sheet::Type::menu_start: {
+                            (*it) = new sheet::MenuStart(m_window->w(), m_window->h());
+                            break;
+                        }
+                        default: {
+
+                            console::error("App::transition_sheet() from: ", sheet::to_string(sheet->type()), " to: ", sheet::to_string(to), " failed \n");
+                            return false;
+                            break;
+                        }
                     }
 
                     (*it)->prev(from);
+
+                    (*it)->from(sheet::Type::none);
+                    (*it)->to(sheet::Type::none);
 
                     console::log("App::transition_sheet() num sheets: ", m_sheet_objects.size(), "\n");
                     return true;
@@ -184,19 +196,67 @@ export namespace app {
                     continue;
                 }
 
+                m_window->clear();
+
+                F32 time_left_unlocked = 0.0F;
                 for (auto& sheet : m_sheet_objects) {
                     if (!sheet) continue;
-                    sheet->update_unlocked(0.0F);
+                    sheet->update_unlocked(1.0F);
+                    
+                    if (sheet->time_left_unlocked() > 0) {
+                        time_left_unlocked = (F32)sheet->time_left_unlocked();
+
+                        cF32 step = 255.0F / (F32)sheet->time_to_unlock();
+                        cF32 amount = 255.0F - (time_left_unlocked * step);
+                        //console::log("App::run() amount: ", amount, "\n");
+
+                        cF32 r = std::clamp(amount, 0.0F, 255.0F);
+                        cF32 g = std::clamp(amount, 0.0F, 255.0F);
+                        cF32 b = std::clamp(amount, 0.0F, 255.0F);
+                        Color c{ (U8)r, (U8)g, (U8)b };
+                        m_window->screen_color(c);
+                        continue;
+                    }
                 }
 
-                /*F32 r = std::clamp(input::mouse.x, 0.0F, 255.0F);
-                F32 g = std::clamp(input::mouse.x, 0.0F, 255.0F);
-                F32 b = std::clamp(input::mouse.x, 0.0F, 255.0F);
-                Color c{ (U8)r, (U8)g, (U8)b };
-                m_window->screen_color(c);*/
-                line::screen_color(m_window->screen_color());
+                //if (time_left_unlocked > 0.0F) {
+                //    //console::log("time_left_unlocked: ", time_left_unlocked, "\n");
+                //    std::vector<std::thread> threads;
+                //    threads.emplace_back([] { transform::update(); });
+                //    threads.emplace_back([] {      anim::update(); });
+                //    threads.emplace_back([] {    sprite::update(); });
+                //    threads.emplace_back([] {      line::update(); });
+                //    threads.emplace_back([] {      aabb::update(); });
+                //    for (auto& thread : threads) {
+                //        if (thread.joinable()) {
+                //            thread.join();
+                //        }
+                //    }
 
-                if (frames >= frames_until_update) {
+                //    for (U8 layer = 0; layer < 3; ++layer) {                        
+                //        sprite::draw_bg_in_layer(m_window, layer);
+                //    }
+                //    for (auto& sheet : m_sheet_objects) {
+                //        //sheet->update(1.0F);
+                //        const auto& layers = sheet->get_visible_layers();
+                //        for (U8 layer : layers) {
+                //            sprite::draw_in_layer(m_window, layer);
+                //            line::draw_in_layer(m_window, layer);
+
+                //            if (sheet->is_to_draw_aabb()) {
+                //                line::draw_aabb_in_layer(m_window, layer);
+                //            }
+                //        }
+                //    }
+
+                //    m_window->display();
+                //    continue;
+                //}
+            
+
+                //line::screen_color(m_window->screen_color());
+
+                if (frames >= frames_until_update) {                    
                     frames = 0;
                     cF32 time_step = std::chrono::duration_cast<std::chrono::nanoseconds>(delta_time).count() / 1000000000.0F;
 
@@ -205,7 +265,7 @@ export namespace app {
 
                     for (auto& sheet : m_sheet_objects) {
                         if (!sheet) continue;
-                        threads.emplace_back(std::thread([&]() {
+                        threads.emplace_back(std::thread([&]() {                            
                             sheet->update(time_step);
                             //m_layers_to_draw.insert(sheet->get_visible_layers().begin(), sheet->get_visible_layers().end());
                             if (sheet->is_to_change_view()) {
@@ -223,11 +283,9 @@ export namespace app {
                             }
                             if (sheet->is_to_transition()) {
                                 std::unique_lock<std::mutex> transition_lock(s_transition_mutex);
-                                transition_sheet(sheet->transition_from(), sheet->transition_to());
-
-                                sheet->transition_from(sheet::Type::none);
-                                sheet->transition_to(sheet::Type::none);
+                                transition_sheet(sheet);
                                 sheet->is_to_transition(false);
+                                console::log("app::App::run() sheet after: ", to_string(sheet->type()), "\n");
                             }
                             })
                         );
@@ -238,11 +296,6 @@ export namespace app {
                         }
                     }
                     threads.clear();
-                    //transform::update();
-                    //health::update();
-                    //anim::update();
-                    //sprite::update();
-                    //line::update();
 
                     threads.emplace_back([] { transform::update(); });
                     threads.emplace_back([] {    health::update(); });
@@ -263,7 +316,7 @@ export namespace app {
                     input::mouse_moved = false;
                 }
 
-                m_window->clear();
+
                 for (U8 layer = 0; layer < 3; ++layer) {
                     //const auto bg_sprites_in_layer = sprite::bg_ids_in_layer(layer);
                     //for (const auto& i : bg_sprites_in_layer) {
@@ -279,17 +332,17 @@ export namespace app {
                 //    }
                 //}
                 for (auto& sheet : m_sheet_objects) {
-                    auto& layers = sheet->get_visible_layers();
+                    const auto& layers = sheet->get_visible_layers();
                     for (U8 layer : layers) {
                         sprite::draw_in_layer(m_window, layer);
                         line::draw_in_layer(m_window, layer);
 
-                        if (sheet->is_drawing_aabb()) {
+                        if (sheet->is_to_draw_aabb()) {
                             line::draw_aabb_in_layer(m_window, layer);
                         }
                     }
                 }
-                
+
                 m_window->display();
 
                 auto current_time = std::chrono::steady_clock::now();

@@ -3,9 +3,9 @@ module;
 #include <map>
 #include <string>
 
-export module sound.trait;
-import sound;
-import types;
+export module core.trait.sound;
+import core.sound;
+import core.types;
 
 export namespace sound {    
     class Trait {
@@ -26,6 +26,8 @@ export namespace sound {
         void sound_play(const std::string& s)               const { sound::play(sound(s));               }
         void sound_stop(const std::string& s)               const { sound::stop(sound(s));               }
         void sound_pitch(const std::string& s, cF32 p)      const { sound::pitch(sound(s), p);           }
+        F32  sound_volume(const std::string& s) { return sound::volume(sound(s)); }
+        void sound_volume(const std::string& s, cF32 v)     const { sound::volume(sound(s), v);          }
         void sound_position(const std::string& s, cVec2F p) const { sound::position(sound(s), p);        }
         bool sound_is_looped(const std::string& s)          const { return sound::is_looped(sound(s));   }
         void sound_is_looped(const std::string& s, bool q)  const { sound::is_looped(sound(s), q);       }

@@ -1,9 +1,9 @@
-export module entity.conduit;
-import anim;
-import console;
-import entity;
-import aabb;
-import sprite;
+export module app.game.entity.conduit;
+import app.game.anim;
+import core.console;
+import app.game.entity;
+import app.game.aabb;
+import core.sprite;
 
 export namespace entity {
     class Conduit : public Object {
@@ -14,13 +14,34 @@ export namespace entity {
 
             m_is_powered = false;
             m_time_left_alive = 0;
+            m_time_left_dead = U16_MAX;
             for (auto& i : m_inputs) {
                 if (i->is_powered()) {
                     m_is_powered = true;
+                    
+                    if (m_type == Type::conduit_corner_UR) {
+                        //console::log(to_string(i->type()), " is alive: ", i->time_left_alive() > 0, "\n");
+                    }
+                    //if (is_logic_not(i->type())) {
+                    //    console::log(to_string(i->type()), " is alive: ", i->time_left_alive() > 0, "\n");
+                    //    if (i->time_left_alive() > 0) {
+                    //        m_time_left_alive = 0;
+                    //    }
+                    //    else {
+                    //        m_time_left_alive = U16_MAX;
+                    //    }
+                    //}
+                    //else {
+                        if (i->time_left_alive() > 0) {
+                            m_time_left_alive = U16_MAX;
+                        }
+                    //}
 
-                    if (i->time_left_alive() > 0) {
-                        m_time_left_alive = U16_MAX;
+                    if (is_logic_not(i->type())) {
+                        //console::log(to_string(m_type), " is alive: ", m_time_left_alive > 0, "\n");
+                    }
 
+                    if (m_time_left_alive > 0) {
                         // Make animations correct direction
                         if (m_is_first_update) {
                             m_is_first_update = false;
@@ -66,6 +87,8 @@ export namespace entity {
             if (!m_is_powered) {
                 m_time_left_alive = 0;
             }
+
+            
 
 
             sprite_is_hidden(!m_is_powered);

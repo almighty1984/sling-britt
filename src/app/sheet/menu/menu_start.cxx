@@ -1,17 +1,17 @@
-module sheet.menu;
+module app.menu;
 import app;
 import app.config;
-import console;
-import input;
-import line;
-import sprite;
-import transform;
+import core.console;
+import core.input;
+import core.line;
+import core.sprite;
+import core.transform;
 
 namespace sheet {
     MenuStart::MenuStart(cU16 window_w, cU16 window_h) {
 
         console::log("state::MenuStart() ", window_w, " ", window_h, "\n");
-        m_type = m_transition_to = m_transition_from = Type::menu_start;
+        m_type = m_to = m_from = Type::menu_start;
         m_input = input::make();
 
         m_transform = transform::make();
@@ -69,7 +69,6 @@ namespace sheet {
     }
 
     void MenuStart::update(cF32 dt) {
-
         if (input::mouse_moved) {
             m_is_mouse_on_selection = false;
             if (input::mouse.x >= m_game_text.position().x and
@@ -317,27 +316,19 @@ namespace sheet {
         if (is_to_change_sheet) {
             is_to_change_sheet = false;
             switch (s_selection) {
-                case 0: transition(Type::menu_start, Type::game);         break;
-                case 1: transition(Type::menu_start, Type::edit);         break;
-                case 2: transition(Type::menu_start, Type::menu_options); break;                
+                case 0:
+                    transition(Type::menu_start, Type::game);               
+                    break;                
+                case 1:
+                    transition(Type::menu_start, Type::edit);
+                    break;
+                case 2:
+                    transition(Type::menu_start, Type::menu_options);
+                    break;
             }
             m_is_to_transition = true;
         }
 
         //console::log("view: ", view().w, " ", view().h, "\n");
-    }
-    void MenuStart::draw(std::unique_ptr<Window>& window, cU8 layer) {
-        line::draw(window, m_line);
-        line::draw(window, m_normal_id);
-        line::draw(window, m_proj_on_normal_id);
-
-        m_circle.draw(window);
-
-        
-
-        m_edit_text.draw(window);
-        m_game_text.draw(window);
-        m_options_text.draw(window);
-
     }
 }

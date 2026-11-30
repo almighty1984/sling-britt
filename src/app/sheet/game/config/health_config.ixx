@@ -1,7 +1,7 @@
-export module health.config;
-import health;
-//import entity;
-import types;
+export module app.game.config.health;
+import app.game.health;
+//import app.game.entity;
+import core.types;
 import std;
 
 export namespace health {

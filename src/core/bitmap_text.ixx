@@ -1,11 +1,11 @@
-export module bitmap_text;
+export module core.bitmap_text;
 import std;
-import console;
-import sprite;
-import transform;
-import transform.trait;
-import types;
-import window;
+import core.console;
+import core.sprite;
+import core.transform;
+import core.trait.transform;
+import core.types;
+import core.window;
 
 export class BitmapText : public transform::Trait {
     bool m_is_hidden          = false,
@@ -89,7 +89,7 @@ public:
         m_sprites.clear();
         m_text.clear();
     }
-    bool insert(size_t pos, std::string_view s) {
+    bool insert(size_t pos, const std::string_view& s) {
         if (pos < m_text.size()) {
             std::string text = m_text;
             text.insert(pos, s);

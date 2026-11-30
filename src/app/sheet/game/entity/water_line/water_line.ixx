@@ -1,10 +1,10 @@
-export module entity.water_line;
-import anim;
-import console;
-import entity;
-import aabb;
-import line;
-import random;
+export module app.game.entity.water_line;
+import app.game.anim;
+import core.console;
+import app.game.entity;
+import app.game.aabb;
+import core.line;
+import core.random;
 import std;
 
 export namespace entity {
@@ -44,6 +44,8 @@ export namespace entity {
 
                 start_offset(position_on_level());
 
+                //console::log(class_name(), " start offset: ", start_offset().x, " ", start_offset().y, "\n");
+
                 m_bottom_line = line::make(position() + Vec2F{ 0.0F, 4.0F },
                                            m_inputs.back()->position() + Vec2F{ 0.0F,
                                            m_line_offset_y });
@@ -62,7 +64,7 @@ export namespace entity {
             }
 
             cF32 diff_y = position_on_level().y - start_position_on_level().y;
-            velocity_add({ 0.0F, -diff_y * 0.025F });
+            velocity_add_y(-diff_y * 0.025F);
 
             //console::log("entity::WaterLine::update() diff_y: ", diff_y, "\n");
 
@@ -72,9 +74,8 @@ export namespace entity {
                                                  aabb::rect(m_aabbs.back()).h });*/
 
 
-
             if (std::abs(velocity().y) > 0.05F) {
-                velocity_y(velocity().y * 0.93f);
+                velocity_y(velocity().y * 0.93F);
             } else {
                 /*if (diff_y < 0.0F and diff_y > -0.04f) {
                     diff_y = -0.04f;
@@ -173,39 +174,39 @@ export namespace entity {
                 m_force.x = 0.0F;
             }
 
-            if (m_force.x != 0.0F) {
-                F32 amount = std::abs(m_force.x);
-                if (amount > 0.0F) {
-                    if (amount > 1.0F) amount = 1.0F;
+            if (!m_aabbs.empty()) {
+                if (m_force.x != 0.0F) {
+                    F32 amount = std::abs(m_force.x);
+                    if (amount > 0.0F) {
+                        if (amount > 1.0F) amount = 1.0F;
 
-                    amount = 1.0F / amount;
-                    //console::log(class_name(), "::update()) color amount: ", amount, "\n");
-                    cU8 color_amount = (U8)amount;
+                        amount = 1.0F / amount;
+                        //console::log(class_name(), "::update()) color amount: ", amount, "\n");
+                        cU8 color_amount = (U8)amount;
 
-                    if (color_amount >= 0) {
-                        Color aabb_color = aabb::start_color(m_aabbs.back());
-                        if (m_force.x < 0.0F) {
-                            aabb_color = { 255,   0,   0 };
-                        } else if (m_force.x > 0.0F) {
-                            aabb_color = { 0,   0, 255 };
+                        if (color_amount >= 0) {
+                            Color aabb_color = aabb::start_color(m_aabbs.back());
+                            if (m_force.x < 0.0F) {
+                                aabb_color = { 255,   0,   0 };
+                            } else if (m_force.x > 0.0F) {
+                                aabb_color = { 0,   0, 255 };
+                            }
+
+                            aabb::color(m_aabbs.back(), aabb_color / color_amount);
                         }
-
-                        aabb::color(m_aabbs.back(), aabb_color / color_amount);
                     }
                 }
+                if (m_type == Type::water_line_L) {
+                    aabb::color(m_aabbs.back(), { 0,   0, 255 });
+                } else if (m_type == Type::water_line_R) {
+                    aabb::color(m_aabbs.back(), { 255,   0,   0 });
+                }
+
+                /*if (m_type == Type::water_line_L and m_number == 0 or
+                    m_type == Type::water_line_R and m_number == 3) {
+                    aabb::color(m_aabbs.back(), { 255, 255, 255 });
+                }*/
             }
-
-            if (m_type == Type::water_line_L) {
-                aabb::color(m_aabbs.back(), { 0,   0, 255 });
-            } else if (m_type == Type::water_line_R) {
-                aabb::color(m_aabbs.back(), { 255,   0,   0 });
-            }
-
-            /*if (m_type == Type::water_line_L and m_number == 0 or
-                m_type == Type::water_line_R and m_number == 3) {
-                aabb::color(m_aabbs.back(), { 255, 255, 255 });
-            }*/
-
 
 
 
@@ -239,7 +240,7 @@ export namespace entity {
             };
             m_radians = std::atan(l.x / l.y);
             if (m_radians < 0.0F) {
-                m_radians += PI * 2.0F;
+                m_radians += std::numbers::pi * 2.0F;
             }
 
             /* m_radians = std::atan(line::delta(m_top_line).x / line::delta(m_top_line).y);

@@ -1,17 +1,17 @@
-export module entity.mole;
+export module app.game.entity.mole;
 import app.config;
-import anim;
-import camera;
-import console;
-import aabb;
-import entity;
-import health;
-import line;
-import particle_system;
-import random;
-import sound;
-import sprite;
-import types;
+import app.game.anim;
+import app.game.camera;
+import core.console;
+import app.game.aabb;
+import app.game.entity;
+import app.game.health;
+import core.line;
+import app.game.particle_spawn;
+import core.random;
+import core.sound;
+import core.sprite;
+import core.types;
 
 export namespace entity {
     class Mole : public Object {
@@ -139,10 +139,10 @@ export namespace entity {
             if (m_is_first_update) {
                 m_is_first_update = false;
             }
-            if (velocity().x + move_velocity().x <= 0.0F) {
+            if (sum_velocity().x < 0.0F) {
                 m_is_near_wall_R = false;
             }
-            if (velocity().x + move_velocity().x >= 0.0F) {
+            if (sum_velocity().x > 0.0F) {
                 m_is_near_wall_L = false;
             }
 

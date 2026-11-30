@@ -1,6 +1,6 @@
-export module anim;
-import console;
-import types;
+export module app.game.anim;
+import core.console;
+import core.types;
 import std;
 
 struct Anim {
@@ -46,9 +46,13 @@ public:
         m_timer = 0.0F;
 
         if (m_is_reverse) {
+            if (m_first_frame == 0) {
+                m_first_frame = m_last_frame;
+            }
+
             m_source.x -= m_source.w;
 
-            //console::log("Anim::update() source.x: ", source.x, "\n");
+            //console::log("Anim::update() ", to_string(m_type), " source.x: ", m_source.x, "\n");
             if (m_source.x < 0) {
                 if (m_loops == 0) {
                     m_source.x = m_first_frame * m_source.w;
@@ -65,6 +69,9 @@ public:
             return;
         }
 
+        if (m_first_frame == m_last_frame) {
+            m_first_frame = 0;
+        }
         m_source.x += m_source.w;
 
         if (m_source.x >= m_texture_extent.x) {

@@ -1,8 +1,8 @@
-export module sheet.menu;
-import sheet;
-import types;
-import circle;
-import bitmap_text;
+export module app.menu;
+import core.sheet;
+import core.types;
+import core.circle;
+import core.bitmap_text;
 import std;
 
 U8 s_selection = 0;
@@ -29,7 +29,6 @@ export namespace sheet {
         ~MenuStart();
 
         void update(cF32 ts) override;
-        void draw(std::unique_ptr<Window>& window, cU8 layer) override;
     };
 
     class MenuOptions : public Object {
@@ -41,6 +40,5 @@ export namespace sheet {
         ~MenuOptions();
 
         void update(cF32 ts) override;
-        void draw(std::unique_ptr<Window>& window, cU8 layer) override;
     };    
 }

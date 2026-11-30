@@ -1,4 +1,4 @@
-module sheet.edit;
+module app.edit;
 
 namespace sheet {
     bool Edit::remove_level(const std::filesystem::path& path) {
@@ -28,16 +28,17 @@ namespace sheet {
         m_is_mouse_on_menu_up_list = false;
         bool is_mouse_on_menu_up_list[2] = { false };
         if (!is_pressed(input::Key::ctrl)) {
-            if (input::mouse.y >= transform::position(m_menu_up_lists[menu::Label::open].transform).y - 2 and
-                input::mouse.y <  transform::position(m_menu_up_lists[menu::Label::open].transform).y + m_menu_up_lists[menu::Label::open].bg_h and
-                input::mouse.x >= transform::position(m_menu_up_lists[menu::Label::open].transform).x and
-                input::mouse.x <  transform::position(m_menu_up_lists[menu::Label::open].transform).x + m_menu_up_lists[menu::Label::open].bg_w) {
+            if (input::mouse.y >= m_menu_up_lists[menu::Label::open].position().y - 2 and
+                input::mouse.y <  m_menu_up_lists[menu::Label::open].position().y + m_menu_up_lists[menu::Label::open].bg_h() and
+                input::mouse.x >= m_menu_up_lists[menu::Label::open].position().x and
+                input::mouse.x <  m_menu_up_lists[menu::Label::open].position().x + m_menu_up_lists[menu::Label::open].bg_w()) {
                 m_is_mouse_on_menu_up_list = true;
                 is_mouse_on_menu_up_list[0] = true;
-            } else if (input::mouse.y >= transform::position(m_menu_up_lists[menu::Label::import].transform).y - 2 and
-                input::mouse.y <  transform::position(m_menu_up_lists[menu::Label::import].transform).y + m_menu_up_lists[menu::Label::import].bg_h and
-                input::mouse.x >= transform::position(m_menu_up_lists[menu::Label::import].transform).x and
-                input::mouse.x <  transform::position(m_menu_up_lists[menu::Label::import].transform).x + m_menu_up_lists[menu::Label::import].bg_w)
+            }
+            else if (input::mouse.y >= m_menu_up_lists[menu::Label::import].position().y - 2 and
+                     input::mouse.y <  m_menu_up_lists[menu::Label::import].position().y + m_menu_up_lists[menu::Label::import].bg_h() and
+                     input::mouse.x >= m_menu_up_lists[menu::Label::import].position().x and
+                     input::mouse.x <  m_menu_up_lists[menu::Label::import].position().x + m_menu_up_lists[menu::Label::import].bg_w())
 
             {
                 m_is_mouse_on_menu_up_list = true;
@@ -51,9 +52,9 @@ namespace sheet {
         //console::log("m_is_mouse_on_menu_up_open_list: ", m_is_mouse_on_menu_up_open_list, "\n");
         if (mouse_on_menu_bar_item == 0 or is_mouse_on_menu_up_list[0]) {
             m_menu_up_bar_texts[menu::Label::open].get()->texture("res/texture/font/8_white.png");
-            transform::position(m_menu_up_lists[menu::Label::open].transform, { 0.0F, 8.0F });
+            m_menu_up_lists[menu::Label::open].position( { 0.0F, 8.0F });
 
-            cF32 level_list_entry_y = input::mouse.y - transform::position(m_menu_up_lists[menu::Label::open].transform).y;
+            cF32 level_list_entry_y = input::mouse.y - m_menu_up_lists[menu::Label::open].position().y;
             const size_t level_list_entry = (size_t)(level_list_entry_y - std::fmodf(level_list_entry_y, 8.0F)) / 8;
             if (level_list_entry < m_menu_up_lists[menu::Label::open].text_items.size()) {
                 m_menu_up_bar_texts[menu::Label::open].get()->texture("res/texture/font/8_white.png");
@@ -81,8 +82,8 @@ namespace sheet {
                 }
                 if (is_pressed(input::Key::del)) {
                     release(input::Key::del);
-                    m_info_message.offset({ m_menu_up_lists[menu::Label::open].text_items.at(level_list_entry).get()->offset().x + m_menu_up_lists[menu::Label::open].bg_w,
-                                                m_menu_up_lists[menu::Label::open].text_items.at(level_list_entry).get()->offset().y + 8.0F });
+                    m_info_message.offset({ m_menu_up_lists[menu::Label::open].text_items.at(level_list_entry).get()->offset().x + m_menu_up_lists[menu::Label::open].bg_w(),
+                                            m_menu_up_lists[menu::Label::open].text_items.at(level_list_entry).get()->offset().y + 8.0F });
 
                     m_info_message.is_hidden(false);
                     m_info_message.set_text("delete (Y/n)");
@@ -90,15 +91,15 @@ namespace sheet {
                     m_is_asked_to_remove_level = { true, level_list_entry };
                     return;
                 }
-            }
-            transform::position(m_menu_up_lists[menu::Label::import].transform, { 0.0F, m_menu_up_lists[menu::Label::import].bg_h * -1.0F });
+            }            
+            m_menu_up_lists[menu::Label::import].position( Vec2F{ 0.0F, m_menu_up_lists[menu::Label::import].bg_h() * -1.0F });
         }
         if (mouse_on_menu_bar_item == 1 or is_mouse_on_menu_up_list[1]) {
             m_menu_up_bar_texts[menu::Label::import].get()->texture("res/texture/font/8_white.png");
-            transform::position(m_menu_up_lists[menu::Label::open].transform, { 0.0F, m_menu_up_lists[menu::Label::open].bg_h * -1.0F });
-            transform::position(m_menu_up_lists[menu::Label::import].transform, { (F32)sprite::rect(m_menu_up_bar_bg_sprites[menu::Label::open]).w, 8.0F});
+            m_menu_up_lists[menu::Label::open].position( { 0.0F, m_menu_up_lists[menu::Label::open].bg_h() * -1.0F});
+            m_menu_up_lists[menu::Label::import].position( {(F32)sprite::rect(m_menu_up_bar_bg_sprites[menu::Label::open]).w, 8.0F});
 
-            cF32 list_entry_y = input::mouse.y - transform::position(m_menu_up_lists[menu::Label::import].transform).y;
+            cF32 list_entry_y = input::mouse.y - transform::position(m_menu_up_lists[menu::Label::import].transform()).y;
             const size_t list_entry = (size_t)(list_entry_y - std::fmodf(list_entry_y, 8.0F)) / 8;
 
             if (list_entry < m_menu_up_lists[menu::Label::import].text_items.size()) {
@@ -159,7 +160,7 @@ namespace sheet {
         for (auto const& dir_entry : std::filesystem::directory_iterator{ dir_path }) {            
             add_to_menu_up_list(menu, dir_entry);
         }
-        transform::position(m_menu_up_lists[menu].transform, { 0.0F, m_menu_up_lists[menu].bg_h * -1.0F });
+        transform::position(m_menu_up_lists[menu].transform(), {0.0F, m_menu_up_lists[menu].bg_h() * -1.0F});
     }
     bool Edit::add_to_menu_up_list(menu::Label menu, const std::filesystem::path& path) {
         if (path.string().substr(path.string().size() - 3, 3) != "bin") {
@@ -183,17 +184,19 @@ namespace sheet {
         path_str.erase(0, res_path_pos);    // keep part after "res/level/"
 
         std::unique_ptr<BitmapText> bitmap_text = std::make_unique<BitmapText>();
-        bitmap_text->transform(m_menu_up_lists[menu].transform);
+        bitmap_text->transform(m_menu_up_lists[menu].transform());
         bitmap_text->layer(MENU_TEXT_LAYER);
         bitmap_text->offset({ 0.0F, m_menu_up_lists[menu].text_items.size() * (F32)bitmap_text->font_size()});
         bitmap_text->set_text(path_str);
 
-        cU16 bg_w = path_str.size() * (int)bitmap_text->font_size();
-        if (bg_w > m_menu_up_lists[menu].bg_w) {
-            m_menu_up_lists[menu].bg_w = bg_w;
+        cU16 w = path_str.size() * (int)bitmap_text->font_size();
+        if (w > m_menu_up_lists[menu].bg_w()) {
+            m_menu_up_lists[menu].bg_w(w);
         }
-        m_menu_up_lists[menu].bg_h = (int)(bitmap_text->font_size() * (m_menu_up_lists[menu].text_items.size() + 1));
-        sprite::rect(m_menu_up_lists[menu].bg_sprite, { 0, 0, m_menu_up_lists[menu].bg_w, m_menu_up_lists[menu].bg_h });
+        m_menu_up_lists[menu].bg_h( (int)(bitmap_text->font_size() * (m_menu_up_lists[menu].text_items.size() + 1)));
+
+        //console::log(to_string(menu), " bg h: ", m_menu_up_lists[menu].bg_h(), "\n");
+        //console::log(to_string(menu), " bg sprite h: ", sprite::rect(m_menu_up_lists[menu].bg_sprite()).h, "\n");
 
         m_menu_up_lists[menu].text_items.emplace_back(std::move(bitmap_text));
         return true;

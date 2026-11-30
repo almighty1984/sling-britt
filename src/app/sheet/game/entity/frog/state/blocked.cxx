@@ -1,4 +1,4 @@
-module entity.frog;
+module app.game.entity.frog;
 
 namespace entity {
     void Frog::state_blocked(cF32 dt) {
@@ -7,11 +7,7 @@ namespace entity {
             m_sensed.clear();
             reset_anim("hurt");
             for (auto& i : m_aabbs) {
-                if (aabb::name(i) == aabb::Name::body) {
-                    aabb::is_active(i, true);
-                } else {
-                    aabb::is_active(i, false);
-                }
+                aabb::is_active(i, aabb::name(i) == aabb::Name::body or aabb::name(i) == aabb::Name::bone);
             }
             m_time_in_state = 0;
             transform::velocity(m_transform, { sprite::is_leftward(m_sprite) ? 1.0f : -1.0f, -1.5f });

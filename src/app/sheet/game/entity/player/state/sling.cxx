@@ -1,8 +1,8 @@
-module entity.player;
+module app.game.entity.player;
 import app.config;
-import console;
-import sprite;
-import transform;
+import core.console;
+import core.sprite;
+import core.transform;
 
 void entity::Player::state_sling(cF32 dt) {
     if (!m_parent) {
@@ -27,12 +27,12 @@ void entity::Player::state_sling(cF32 dt) {
             aabb::is_active(i, aabb::name(i) == aabb::Name::body);
         }        
 
-        m_rotation_speed = -velocity().y * velocity().x * 0.75F;
+        m_rotation_speed = -velocity().y * velocity().x * 0.95F;
         //m_rotation_speed = -(velocity().x * velocity().y);
         //m_rotation_speed = offset_from_sling.x / 4.0F + offset_from_sling.y / 4.0F/* + velocity().y / 2.0F*/;
 
-        cF32 lower_limit = 3.0F,
-             upper_limit = 8.0F;
+        cF32 lower_limit = 5.0F,
+             upper_limit = 10.0F;
 
         if (!sprite::is_leftward(m_sprite)) {
             if (m_rotation_speed > -lower_limit) {
@@ -92,8 +92,8 @@ void entity::Player::state_sling(cF32 dt) {
         m_rotation_speed -= rotate_acc;
     }    
     
-    position({ std::cosf(sprite_radians() + PI / 2.0F) * 28.0F + level_pos.x + m_parent->start_offset().x,
-               std::sinf(sprite_radians() + PI / 2.0F) * 28.0F + level_pos.y + m_parent->start_offset().y });
+    position({ std::cosf(sprite_radians() + std::numbers::pi / 2.0F) * 28.0F + level_pos.x + m_parent->start_offset().x,
+               std::sinf(sprite_radians() + std::numbers::pi / 2.0F) * 28.0F + level_pos.y + m_parent->start_offset().y });
 
     m_force = position() - prev_pos;
 
@@ -107,12 +107,12 @@ void entity::Player::state_sling(cF32 dt) {
         m_force = {};
         
         m_time_left_jump_again = m_time_to_jump_again;
-        m_num_jumps = 0;
+        m_num_jumps = 1;
         
         
         sound_pitch("jump", 1.122454545454545F);
 
-        if (m_time_in_state > 5) {            
+        if (m_time_in_state > 1) {
             velocity((position() - prev_pos) * 1.5F);            
         } else {
             velocity({ -offset_from_sling.x / 20.0F,

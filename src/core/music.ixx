@@ -1,10 +1,10 @@
 module;
 #include <SFML/Audio.hpp>
-#include <filesystem>
 
-export module music;
-import console;
-import types;
+export module core.music;
+import core.console;
+import core.types;
+import std;
 
 class Music {
     sf::Music m_sf_music;

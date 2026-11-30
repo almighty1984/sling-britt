@@ -1,13 +1,18 @@
-module entity.bridge;
+module app.game.entity.bridge;
 
 namespace entity {
     void Bridge::collide_y(aabb::cInfo our, aabb::cInfo other) {
+
+        //if (m_children.size() < 2) return;
+
         cType other_type = other.owner->type();
 
         cVec2F our_UL = aabb::UL(our.id);
         cVec2F our_DR = aabb::DR(our.id);
         cVec2F other_UL = aabb::UL(other.id);
         cVec2F other_DR = aabb::DR(other.id);
+        state::cType other_state = other.owner->state();
+        aabb::cName other_name = aabb::name(other.id);
 
         cF32 overlap_y = other_DR.y - our_UL.y;
 
@@ -15,15 +20,47 @@ namespace entity {
         cVec2F other_velocity = other.owner->velocity() + other.owner->move_velocity();
 
         switch (other_type) {
-            case Type::player:
-            case Type::brick:
-            case Type::bug:
-            case Type::frog: {
-                if (other_UL.y + 8.0F > our_UL.y or other_velocity.y < 0.0F) return;
-
+            case Type::particle_brick: {
+                add_input(other.owner);
+                break;
+            }
+            case Type::brick: {
+                //if (other_DR.y - 8.0F > our_UL.y or other_velocity.y < 0.0F) {
+                //    return;
+                //}
                 add_inputs_from(other.owner);
                 add_input(other.owner);
 
+                console::log(class_name(), "::collide_y() inputs: ", m_inputs.size(), "\n");
+
+                //console::log(class_name(), "::collide_y() ", to_string(other_type), " force y : ", other.owner->force().y, "\n");
+                break;
+            }
+            case Type::player:            
+            case Type::bug:
+            case Type::frog: {
+                if (other_state == state::Type::carried) return;
+
+                if (other_name != aabb::Name::bone) return;
+
+                if (other_DR.y - 8.0F > our_UL.y or other_velocity.y < 0.0F) {
+                    return;
+                }
+
+                //if (other.owner->near_object_D() != this) return;
+
+                //other.owner->force_y(other.owner->force().y * 0.5F);
+
+                //console::log(class_name(), "::collide_y() other force y: ", other.owner->force().y, "\n");
+
+                add_inputs_from(other.owner);                
+                add_input(other.owner);
+
+                //velocity_y(other_velocity.y * (m_offset_from_L * m_offset_from_R / 2000.0F));
+                //velocity_y(other_velocity.y * 0.9F);
+                //other.owner->velocity_y(other.owner->velocity().y * 0.5F);
+                //other.owner->is_on_ground(true);
+                //other.owner->is_on_slope(true);
 
                 //return;
                 //m_force.y += other.owner->weight();
@@ -32,7 +69,7 @@ namespace entity {
                 //console::log("offset from root: ", m_offset_from_L, " ", m_offset_from_R, "\n");
 
 
-                if (other.owner->time_left_colliding_with(m_type) > 0) return;
+                if (other.owner->time_left_colliding_with(this) > 0) return;
 
                 //if (other_velocity.y >= 0.0F) {
 

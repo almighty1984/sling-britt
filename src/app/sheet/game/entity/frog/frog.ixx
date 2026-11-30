@@ -1,16 +1,16 @@
-export module entity.frog;
+export module app.game.entity.frog;
 import app.config;
-import anim;
-import console;
-import entity;
-import aabb;
-import health;
-import line;
-import random;
-import sound;
-import transform;
-import sprite;
-import particle_system;
+import app.game.anim;
+import core.console;
+import app.game.entity;
+import app.game.aabb;
+import app.game.health;
+import core.line;
+import core.random;
+import core.sound;
+import core.transform;
+import core.sprite;
+import app.game.particle_spawn;
 
 export namespace entity {
     class Frog : public Object {
@@ -29,7 +29,7 @@ export namespace entity {
             m_tounge_line = line::make(m_tounge_start, m_tounge_end);
             line::is_hidden(m_tounge_line, true);
         }
-        ~Frog() {            
+        ~Frog() {
             line::erase(m_tounge_line);
         }        
         void collide_x(aabb::cInfo our, aabb::cInfo other) override;
@@ -68,14 +68,20 @@ export namespace entity {
                 case Type::bug:
                 case Type::bee: {
                     m_sensed.clear();
-                    m_sensed.emplace_back(culprit);
+                    //m_sensed.emplace_back(culprit);
+
+                    add_sensed(culprit);
 
                     add_enemy(culprit);
-                                        
-                    //cF32 amount = std::abs(culprit->velocity().x * culprit->velocity().y) * 3.0F;
                     
-                    health_amount_add(-96.0F);
-                    //health::get(m_health_id)->amount -= 32.0F;
+                    cF32 amount = std::max(std::abs(culprit->velocity().x), std::abs(culprit->velocity().y)) * 3.0F;
+                    
+                    health_amount_add(-amount);
+
+                    next_state = state::Type::stunned;
+                    m_state = state::Type::idle;
+                    m_time_to_be_in_state = (int)amount;
+                    if (m_time_to_be_in_state < 40) m_time_to_be_in_state = 40;
 
                     if      (culprit->position().x < position().x + 8.0F) add_to_position.x =  4.0F;
                     else if (culprit->position().x + 8.0F > position().x) add_to_position.x = -4.0F;
@@ -87,18 +93,23 @@ export namespace entity {
                     m_sensed.clear();
                     m_sensed.emplace_back(culprit);
 
-                    //console::log("amount: ", amount, "\n");
+                    cF32 amount = std::max(std::abs(culprit->velocity().x), std::abs(culprit->velocity().y)) / 16.0F;
+                    health_amount_add(-amount);
 
-                    health_amount_add(-4.0F);
                     next_state = state::Type::hurt;
                     break;
                 }
                 case Type::particle_down_thrust: {
-                    velocity_x(culprit->velocity().x * 0.7F);
-                    if (m_is_on_ground) {
-                        velocity_y(-2.0f);
-                    }
+                    if (m_state == state::Type::stunned or !m_is_on_ground) return false;
+
+                    velocity_x(culprit->velocity().x * 0.7F);                    
+                    velocity_y(-4.0F);
+
                     next_state = state::Type::stunned;
+
+                    m_time_to_be_in_state = 40;
+
+                    position_add_y(-2.0F);
                     break;
                 }
                 case Type::particle_melee: {                    
@@ -139,10 +150,13 @@ export namespace entity {
                 }
                 case Type::player: {
                     switch (culprit->state()) {
-                        case state::Type::run: {
-                            if (culprit->velocity().y >= 6.0F) {                        
+                        case state::Type::run:
+                        case state::Type::shoot: {
+                            //if (culprit->velocity().y >= 6.0F) {                        
                                 next_state = state::Type::stunned;
-                                m_time_to_be_in_state = 100;                                
+                                m_state = state::Type::idle;
+                                m_time_to_be_in_state = (int)culprit->velocity().y * 10;
+                                if (m_time_to_be_in_state < 40) m_time_to_be_in_state = 40;
                                 //console::log("Frog::hurt() m_time_to_be_in_state: ", m_time_to_be_in_state, "\n");
 
                                 sound_position("bounce", { position().x - app::config::extent().x / 2.0F,
@@ -150,7 +164,9 @@ export namespace entity {
                                 sound_play("bounce");
 
                                 particle::spawn(this, particle::Type::hit, position(), {});
-                            }
+
+                                m_time_left_bouncing = 20;
+                            //}
                             break;
                         } 
                         case state::Type::sling: {
@@ -201,11 +217,9 @@ export namespace entity {
             return true;
         }
         void update(cF32 dt) override {
-            reduce_time_left(1);
-
             if (m_is_first_update) {
                 m_is_first_update = false;
-                sprite_is_leftward(random::number(0, 1) ? true : false);
+                //sprite_is_leftward(random::number(0, 1) ? true : false);
             }
 
             if (velocity().x < -0.5F) {
@@ -213,27 +227,61 @@ export namespace entity {
             } else if (velocity().x > 0.5F) {
                 sprite_is_leftward(false);
             }
-            /*if (velocity().y < 0.0F and !m_is_on_slope) {
-                m_is_on_ground = false;
-            }*/
-            //deceleration_x(m_is_on_ground ? 0.2F : 0.0F);
-
+            
             state_update(dt);
 
-            //console::log(class_name(), "::update() state: ", to_string(m_state), "\n");
-
-            //console::log(class_name(), "::update() time left alive: ", m_time_left_alive, "\n");
+            reduce_time_left(1);
 
             sprite_rect(anim::source(m_current_anim));
 
-            //if (health_amount() <= 0.0F) {
-            //    m_next_state = state::Type::dead;
-            //}
             health_layer(m_start_layer);
+
+            m_force.y = m_weight;
+            
+            // squeeze sprite and aabb when bounced on
+            if (m_time_left_bouncing > 0) {
+                if (m_time_left_bouncing == 1) {
+                    sprite_scale({ 1.0F, 1.0F });
+                    sprite_origin(sprite_start_origin());
+                } else {
+                    RectF body_rect = aabb_start_rect(aabb::Name::body);
+                    RectF bone_rect = aabb_start_rect(aabb::Name::bone);
+                    
+                    body_rect.h = aabb_start_rect(aabb::Name::body).h - m_time_left_bouncing / 8.0F;
+                    bone_rect.h = body_rect.h;
+                    aabb_rect(aabb::Name::body, body_rect);
+                    aabb_rect(aabb::Name::bone, bone_rect);
+                    sprite_scale(Vec2F{ 1.0F + m_time_left_bouncing / 64.0F, 1.0F - m_time_left_bouncing / 64.0F });
+                    sprite_origin({ sprite_start_origin().x, sprite_start_origin().y + m_time_left_bouncing / 8.0F });
+                }
+                return;
+            }
+            
+            if (m_inputs.empty()) {
+                aabb_rect(aabb::Name::body, aabb_start_rect(aabb::Name::body));
+                aabb_rect(aabb::Name::bone, aabb_start_rect(aabb::Name::bone));
+
+                sprite_scale(Vec2F{ 1.0F, 1.0F });                
+                sprite_origin(sprite_start_origin());
+                return;
+            }
+            
+            // flatten sprite and aabb by input force
+            for (auto& i : m_inputs) {
+                if (i) m_force.y += i->force().y;                
+            }
+            RectF body_rect = aabb_start_rect(aabb::Name::body);
+            RectF bone_rect = aabb_start_rect(aabb::Name::bone);
+
+            cI32 h_add = 1 - (int)(m_force.y * 1.0F);
+            body_rect.h = aabb_start_rect(aabb::Name::body).h + h_add;
+            bone_rect.h = body_rect.h;
+
+            aabb_rect(aabb::Name::body, body_rect);
+            aabb_rect(aabb::Name::bone, bone_rect);
+
+            sprite_scale(Vec2F{ 1.0F + m_force.y / 32.0F, 1.0F - m_force.y / 32.0F });            
+            sprite_origin({ sprite_start_origin().x, sprite_start_origin().y + h_add });
         }
-        //void draw(std::unique_ptr<Window>& window) override {
-        //    sprite::draw(window, m_sprite);
-        //    line::draw(window, m_tounge_line);
-        //}
     };
 }

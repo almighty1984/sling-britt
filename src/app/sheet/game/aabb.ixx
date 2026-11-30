@@ -1,11 +1,11 @@
-export module aabb;
-import console;
-import line;
-import sprite;
-import entity;
-import types;
-import transform;
-import window;
+export module app.game.aabb;
+import core.console;
+import core.line;
+import core.sprite;
+import app.game.entity;
+import core.types;
+import core.transform;
+import core.window;
 import std;
 
 //export namespace entity {
@@ -93,6 +93,14 @@ public:
         m_rect.y = y;
         rect(m_rect);
     }
+    void rect_w(cF32 w) {
+        m_rect.w = w;
+        rect(m_rect);
+    }
+    void rect_h(cF32 h) {
+        m_rect.h = h;
+        rect(m_rect);
+    }
     
     void rect(cRectF rect) {        
         m_rect = rect;
@@ -101,7 +109,7 @@ public:
         line::set(m_left_line,  { rect.x, rect.y }, { rect.x,          rect.y + rect.h });
         line::set(m_right_line, { rect.x + rect.w, rect.y }, { rect.x + rect.w, rect.y + rect.h });
     }
-    RectF start_rect() const { return m_start_rect; }
+    RectF start_rect() const { return m_start_rect; }   void start_rect(cRectF r) { m_start_rect = r; }
 
     cVec2F UL() { return transform::position(m_transform) + Vec2F{ m_rect.x,  m_rect.y }; }
     cVec2F UR() { return transform::position(m_transform) + Vec2F{ m_rect.x + m_rect.w, m_rect.y }; }
@@ -185,14 +193,14 @@ export namespace aabb {
 
     std::vector<AABB*>& get_aabbs() { return s_aabbs; }
 
-    std::vector<I32> aabb_ids() {
-        std::vector<I32> used_ids{};
+    std::vector<I32> active_ids() {
+        std::vector<I32> ids{};
         for (auto& i : s_aabbs) {
             if (i and i->is_active()) {
-                used_ids.push_back(i->id());
+                ids.push_back(i->id());
             }
         }
-        return used_ids;
+        return ids;
     }
 
     Color            color(cI32 i)       { return is_valid(i) ? s_aabbs.at(i)->color()       :    Color{}; }
@@ -223,8 +231,11 @@ export namespace aabb {
     void color(cI32 i, Color c)           { if (is_valid(i)) s_aabbs.at(i)->color(c);       }
     void start_color(cI32 i, Color c)     { if (is_valid(i)) s_aabbs.at(i)->start_color(c); }
     void rect(cI32 i, cRectF r)           { if (is_valid(i)) s_aabbs.at(i)->rect(r);        }
-    void rect_x(cI32 i, cF32 x)           { if (is_valid(i)) s_aabbs.at(i)->rect_x(x);      }
-    void rect_y(cI32 i, cF32 y)           { if (is_valid(i)) s_aabbs.at(i)->rect_y(y);      }
+    void x(cI32 i, cF32 x)                { if (is_valid(i)) s_aabbs.at(i)->rect_x(x);      }
+    void y(cI32 i, cF32 y)                { if (is_valid(i)) s_aabbs.at(i)->rect_y(y);      }
+    void w(cI32 i, cF32 w)                { if (is_valid(i)) s_aabbs.at(i)->rect_w(w);      }
+    void h(cI32 i, cF32 h)                { if (is_valid(i)) s_aabbs.at(i)->rect_h(h);      }
+    void start_rect(cI32 i, cRectF r)     { if (is_valid(i)) s_aabbs.at(i)->start_rect(r);  }
     void is_active(cI32 i, bool q)        { if (is_valid(i)) s_aabbs.at(i)->is_active(q);   }
     void name(cI32 i, cName n)            { if (is_valid(i)) s_aabbs.at(i)->name(n);        }
     void owner(cI32 i, entity::Object* o) { if (is_valid(i)) s_aabbs.at(i)->owner(o);       }

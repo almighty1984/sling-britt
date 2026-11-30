@@ -1,16 +1,22 @@
-module entity.player;
-import aabb;
-import camera;
-import console;
-import health;
-import particle_system;
-import input;
+module app.game.entity.player;
+import app.game.aabb;
+import app.game.camera;
+import core.console;
+import app.game.health;
+import app.game.particle_spawn;
+import core.input;
 
 namespace entity {
     void Player::state_run(cF32 dt) {
         if (m_is_first_state_update) {
             m_is_first_state_update = false;
+            m_near_object_L = nullptr;
+            m_near_object_R = nullptr;
+            m_near_object_D = nullptr;
+
             m_saved_state = m_state;
+
+            m_weight = m_config.weight();
             
             m_is_sliding_ground = false;
             m_time_sliding_ground = 0;
@@ -28,20 +34,16 @@ namespace entity {
                 console::log(class_name(), "::state_run()\n");
             }*/
             if (sprite_angle() != 0.0F) {
-                sprite_is_leftward(velocity().x < 0.0F);
+                //sprite_is_leftward(velocity().x < 0.0F);
                 sprite_is_upended(false);
                 sprite_angle(0.0F);
             }
 
-            for (auto& i : m_aabbs) {
-                if (aabb::name(i) == aabb::Name::body) {
-                    aabb::is_active(i, true);
-                } else {
-                    aabb::is_active(i, false);
-                }
+            for (auto& i : m_aabbs) {                
+                aabb::is_active(i, aabb::name(i) == aabb::Name::body or aabb::name(i) == aabb::Name::bone);
             }
         }
-        if (!m_is_on_ground and !m_is_carrying and !m_is_down_thrusting) {
+        if (!m_is_on_ground and !m_is_down_thrusting) {
             if (is_pressed(key_up) and is_pressed(key_sprint)) {
                 release(key_up);
                 m_next_state = state::Type::dive;
@@ -49,34 +51,25 @@ namespace entity {
             }
         }
 
+        if (m_is_on_ground) {
+            camera::focus_offset = {};
+        }
+        else {
+            camera::focus_offset *= 0.9F;
+        }
+
         //console::log("layer: ", (int)sprite::layer(m_sling_shot_bg_sprite), "\n");
 
-        if (!m_children.empty()) {
-            if (m_children.back()->state() == state::Type::swim or
-                m_children.back()->state() == state::Type::hurt) {
-                m_children.clear();
-                m_is_carrying = false;
-            }
-        }
-
-        if (sum_velocity().x >= 0.0F or sum_velocity().x < -acceleration().x) {
-            m_is_near_wall_L = false;
-        }
-        if (sum_velocity().x <= 0.0F or sum_velocity().x > acceleration().x) {
-            m_is_near_wall_R = false;
-        }
+        
+        
 
         //console::log(class_name(), "::state_run() near wall: ", m_is_near_wall_L, " ", m_is_near_wall_R, "\n");
-        
-        if (m_is_carrying and m_current_anim != anim("jump_spin")) {
-            sprite_texture("res/texture/entity/player/britt_carry.png");
-        } else {
-            sprite_texture("res/texture/entity/player/britt.png");
-        }
+                
+        sprite_texture("res/texture/entity/player/britt.png");
 
         direction_x(sprite_is_leftward() ? -1.0F : 1.0F);
-        camera::is_idle_recentered = !m_is_carrying;
-        camera::is_offset_with_direction = m_is_carrying;
+        camera::is_idle_recentered = true;
+        camera::is_offset_with_direction = false;
 
 
         if (is_pressed(key_shoot) and m_time_left_until_down_thrust == 0 and !m_is_down_thrusting and m_state != state::Type::duck) {
@@ -100,35 +93,17 @@ namespace entity {
             //console::log("heath: ", health::get(m_health_id)->amount, "\n");
         }
         
-        //console::log("is carrying: ", m_is_carrying, "\n");
 
-        if (is_pressed(key_melee) and !m_is_carrying and !is_locked(key_jump)) {
+        if (is_pressed(key_melee) and !is_locked(key_jump)) {
             if (!is_locked(key_melee)) {
-                //console::log(class_name(), "::run() attack melee\n");
-                lock(key_melee);
-                m_time_left_melee = m_time_to_melee;
-                reset_anim("melee");
+                lock(key_melee);                
+                melee();
             }
         } else {
             unlock(key_melee);
         }
+        //console::log(class_name(), "::state_run() below type: ", to_string(m_below_type), "\n");
 
-        if (m_time_left_melee > 0) {
-            set_anim("melee");
-            if (m_time_left_melee == m_time_to_melee) {
-                particle::spawn({ .parent = this,
-                                  .type = particle::Type::melee,
-                                  .position = position() + Vec2F{ sprite_is_leftward() ? -8.0F : 14.0F, 0.0F},
-                                  .velocity = velocity() + move_velocity() + Vec2F{sprite_is_leftward() ? -2.0F : 2.0F, 0.0F},
-                                  .state = state::Type::idle
-                    });
-            }
-            --m_time_left_melee;
-
-            if (m_is_on_ground) {
-                velocity_x(velocity().x * 0.9F);
-            }
-        }
 
         //console::log("player position: ", position().x, " ", position().y, "\n");
 
@@ -188,65 +163,101 @@ namespace entity {
         }
 
 
+        acceleration(start_acceleration());
+        deceleration(start_deceleration());
+
+        if (m_is_on_ground) {
+            acceleration_x(start_acceleration().x);
+        } else {
+            //transform::max_velocity(m_transform, m_air_velocity_limit);
+            deceleration_x(0.0F);
+            acceleration_x(0.1F);
+        }
+
+        velocity_add({ 0.0F, acceleration().y });
+        //move_velocity().y += acceleration().y;
+
+        if (move_velocity().y < 0.0F) {
+            move_velocity_add_y(acceleration().y);
+        }
+
         if (m_is_on_ground and m_time_left_rising == 0 and
             !is_pressed(key_left) and !is_pressed(key_right) and m_time_left_melee == 0
             //velocity().x >= -acceleration().x and velocity().x <= acceleration().x
             ) {
             set_anim("idle");
         }
-
        
         if (m_is_on_ground and m_time_left_melee == 0 and m_time_left_skidding == 0) {
+            if (is_pressed(key_sprint) and ((velocity().x < 0.0F and  sprite_is_leftward()) or
+                                           ((velocity().x > 0.0F and !sprite_is_leftward())))) {
+                max_velocity_x(m_ground_max_velocity.x * 1.2F);
+            }
+            else {
+                max_velocity_x(m_ground_max_velocity.x * 1.0F);
+            }
+
             if (velocity().x >= -acceleration().x and velocity().x <= acceleration().x) {
                 if (m_time_left_rising == 0) {
                     set_anim("idle");
                 }
             } else {
-                //console::log("run walk\n");
-                is_pressed(key_sprint) and !m_is_carrying ? set_anim("run") : set_anim("walk");
+                if ((velocity().x < -m_ground_max_velocity.x and  sprite_is_leftward()) or
+                    (velocity().x >  m_ground_max_velocity.x and !sprite_is_leftward())) {
+                    set_anim("sprint");
+                } else {
+                    set_anim("run");
+                    
+                }
             }
         }
 
+        //console::log(class_name(), "::state_run() ", max_velocity().x, "\n");
+
         if (is_pressed(key_left) and !is_locked(key_left)) {
-            if (!m_is_sliding_ground and (velocity().x > -m_ground_max_velocity.x * is_pressed(key_sprint) ? 1.2F : 1.0F)) {
+            if (!m_is_sliding_ground and velocity().x > -max_velocity().x) {
                 //console::log("max_velocity().x: ", max_velocity().x, "\n");
                 //console::log("acceleration().x: ", acceleration().x, "\n");
                 //console::log("m_ground_max_velocity.x: ", m_ground_max_velocity.x, "\n");
                 velocity_add_x(-acceleration().x);
             }
 
-            if (m_is_on_ground) {
-                if (velocity().x >= 0.0F) {
-                    m_time_left_skidding = m_time_to_skid;
-                    if (!sprite::is_leftward(m_sprite)) {
-                        anim::source_x(anim("skid"), 0);
+            if (!is_pressed(key_sprint)) {
+                if (m_is_on_ground) {
+                    if (velocity().x >= 0.0F) {
+                        m_time_left_skidding = m_time_to_skid;
+                        if (!sprite::is_leftward(m_sprite)) {
+                            anim::source_x(anim("skid"), 0);
+                        }
+                    }
+                    if (velocity().x < -2.0F) {
+                        m_time_left_skidding = 0.0F;
                     }
                 }
-                if (velocity().x < -2.0F) {
-                    m_time_left_skidding = 0.0F;
+                if (!m_is_near_wall_L) {
+                    sprite_is_leftward(true);
                 }
-            }
-            if (!m_is_near_wall_L) {
-                sprite_is_leftward(true);
             }
         }
         if (is_pressed(key_right) and !is_locked(key_right)) {
-            if (!m_is_sliding_ground and (velocity().x < m_ground_max_velocity.x * is_pressed(key_sprint) ? 1.2F : 1.0F)) {
+            if (!m_is_sliding_ground and velocity().x < max_velocity().x) {
                 velocity_add_x(acceleration().x);
             }
-            if (m_is_on_ground) {
-                if (velocity().x <= 0.0F) {
-                    m_time_left_skidding = m_time_to_skid;
-                    if (sprite::is_leftward(m_sprite)) {
-                        anim::source_x(anim("skid"), 0);
+            if (!is_pressed(key_sprint)) {
+                if (m_is_on_ground) {
+                    if (velocity().x <= 0.0F) {
+                        m_time_left_skidding = m_time_to_skid;
+                        if (sprite::is_leftward(m_sprite)) {
+                            anim::source_x(anim("skid"), 0);
+                        }
+                    }
+                    if (velocity().x > 2.0F) {
+                        m_time_left_skidding = 0.0F;
                     }
                 }
-                if (velocity().x > 2.0F) {
-                    m_time_left_skidding = 0.0F;
+                if (!m_is_near_wall_R) {
+                    sprite_is_leftward(false);
                 }
-            }
-            if (!m_is_near_wall_R) {
-                sprite_is_leftward(false);
             }
         }
         if (m_time_left_skidding > 0 and m_time_left_melee == 0) {
@@ -263,24 +274,6 @@ namespace entity {
             anim::source_x(anim("skid"), 0);
         }
 
-        acceleration(start_acceleration());
-        deceleration(start_deceleration());
-
-        if (m_is_on_ground) {
-            max_velocity(m_ground_max_velocity);
-            acceleration_x(0.2F);
-        } else {
-            //transform::max_velocity(m_transform, m_air_velocity_limit);
-            deceleration_x(0.0F);
-            acceleration_x(0.1F);
-        }
-
-        velocity_add({ 0.0F, acceleration().y });
-        //move_velocity().y += acceleration().y;
-
-        if (move_velocity().y < 0.0F) {
-            move_velocity_add_y(acceleration().y);
-        }
 
 
         //console::log("moved y: ", move_velocity().y, "\n");
@@ -294,17 +287,8 @@ namespace entity {
             } else {
                 m_num_jumps = 0;
             }
-
-            if (is_pressed(key_sprint)) {
-                max_velocity_x(m_ground_max_velocity.x * 1.2F);
-            } else {
-                max_velocity_x(m_ground_max_velocity.x);
-            }
-            if (m_is_carrying) {
-                max_velocity_x(max_velocity().x * 0.9F);
-            }
         }
-
+        //console::log(class_name(), "::state_run() ", max_velocity().x, "\n");
 
         if (velocity().y > acceleration().y + (m_is_on_slope ? max_velocity().y : 1.0F)) {
             //if (velocity().y >= 1.0F and !m_is_on_slope) {
@@ -330,25 +314,14 @@ namespace entity {
                 }
                 else if (m_current_anim != anim("jump_spin")) {
                     reset_anim("fall");
-                    anim::speed(anim("fall"), velocity().y / 10.0F);
+                    anim::speed(anim("fall"), velocity().y / 5.0F);
                 }
             }
         }
         //console::log(class_name(), "::state_run() is near wall: ", m_is_near_wall_L, " ", m_is_near_wall_R, "\n");
         
         if (is_pressed(key_down) and !is_locked(key_down)) {
-            if (m_is_carrying and !m_children.empty()) {
-                console::log(class_name(), "::state_run() child near wall: ", m_children.back()->is_near_wall_L(), " ", m_children.back()->is_near_wall_R(), "\n");
-                if ( sprite_is_leftward() and !m_children.back()->is_near_wall_L() or 
-                    !sprite_is_leftward() and !m_children.back()->is_near_wall_R()
-                    ) {
-                    console::log(class_name(), "::state_run() drop carried\n");
-                    m_is_carrying = false;
-                    m_weight = m_config.weight();
-                    lock(key_down);
-                }
-            }
-            else if (m_is_on_ground) {
+            if (m_is_on_ground) {
                 m_time_left_rising = m_config.time_to_rise();
                 m_next_state = state::Type::duck;
             }
@@ -371,14 +344,46 @@ namespace entity {
         if (is_pressed(key_up) and !is_locked(key_up)) {
             release(key_up);
             cVec2F body_extent = { aabb::rect(aabb(aabb::Name::body)).w, aabb::rect(aabb(aabb::Name::body)).h };
-            cVec2F interact_extent = { 20.0F, 16.0F };
+            cVec2F interact_extent = { 16.0F, 16.0F };
             cVec2F center_pos = position() + body_extent / 2.0F;
-            cVec2F particle_offset = Vec2F{ sprite_is_leftward() ? -interact_extent.x + 4.0F : -4.0F, is_pressed(key_sprint) ? 2.0F : -7.0F };
-            particle::spawn( { .parent   = this,
-                               .type     = particle::Type::interact,
-                               .position = center_pos + particle_offset,
-                               .velocity = velocity() + move_velocity(),
-                               .state    = is_pressed(key_sprint) ? state::Type::run : state::Type::none });
+
+            Vec2F particle_offset{};
+            bool is_still = is_pressed(key_sprint) and std::abs(velocity().x) < 2.0F;
+
+            if (sprite_is_leftward()) {
+                particle_offset.x = -8.0F + (is_still ? 8.0F :  0.0F);
+                particle_offset.y =  6.0F + (is_still ? 2.0F : -7.0F);
+            }
+            else {
+                particle_offset.x = 8.0F + (is_still ? -8.0F :  0.0F);
+                particle_offset.y = 6.0F + (is_still ?  2.0F : -7.0F);
+            }
+
+            if (m_is_on_slope and m_near_object_D) {
+                switch (m_near_object_D->type()) {
+                    case Type::slope_L_1x1:
+                        particle_offset.y += (sprite_is_leftward() ? 8.0F : -8.0F);
+                        break;
+                    case Type::slope_L_2x1_0:
+                    case Type::slope_L_2x1_1:
+                        particle_offset.y =+ (sprite_is_leftward() ? 4.0F : -4.0F);
+                        break;
+                    case Type::slope_R_1x1:
+                        particle_offset.y += (sprite_is_leftward() ? -8.0F : 8.0F);
+                        break;
+                    case Type::slope_R_2x1_0:
+                    case Type::slope_R_2x1_1:
+                        particle_offset.y += (sprite_is_leftward() ? -4.0F : 4.0F);
+                        break;
+                }
+            }
+
+
+            particle::spawn({ .parent = this,
+                              .type = particle::Type::interact,
+                              .position = center_pos - interact_extent / 2.0F + particle_offset,
+                              .velocity = velocity() + move_velocity()
+            });
         }        
 
         if (m_time_left_lever > 0) {
@@ -412,21 +417,34 @@ namespace entity {
             m_is_hovering = false;
         }
 
-        if (m_current_anim == anim("run") or m_current_anim == anim("walk")) {
-            if (velocity().x < 0.0F) {
-                anim::speed(m_current_anim, velocity().x / -5.0F);
+        if (anim_type() == anim::Type::sprint or anim_type() == anim::Type::run) {
+            anim::is_reverse(m_current_anim, false);
+
+            if (anim_type() == anim::Type::sprint) {
+                anim::speed(m_current_anim, std::abs(velocity().x) / 4.0F);
+            } else {
+                anim::speed(m_current_anim, std::abs(velocity().x) / 5.0F);
             }
-            else {
-                anim::speed(m_current_anim, velocity().x / 5.0F);
+            //console::log(class_name(), "::state_run() anim speed: ", anim::speed(m_current_anim), "\n");
+            if (velocity().x < 0.0F) {                
+                if (!sprite_is_leftward()) {
+                    anim::is_reverse(m_current_anim, true);
+                }
+            }
+            else if (velocity().x > 0.0F) {                
+                if (sprite_is_leftward()) {
+                    anim::is_reverse(m_current_anim, true);
+                }
             }
             if (anim::speed(m_current_anim) < 0.2F) {
                 anim::speed(m_current_anim, 0.2F);
             }
         }
+        
 
 
         if (m_is_hovering) {
-            cF32 velocity_limit_y = m_is_carrying ? 1.5F : 1.0F;
+            cF32 velocity_limit_y = 1.0F;
 
             if (velocity().y >= velocity_limit_y) {
                 velocity_y(velocity_limit_y);
@@ -491,6 +509,6 @@ namespace entity {
         }
 
 
-        
+        //console::log(class_name(), "::state_run() ", to_string(anim_type()), " ", anim_speed(), "\n");
     }
 }

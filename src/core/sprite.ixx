@@ -1,106 +1,133 @@
 module;
 #include <SFML/Graphics.hpp>
-#include <filesystem>
-#include <fstream>
-#include <sstream>
-#include <string_view>
-#include <vector>
-#include <set>
 
-export module sprite;
-import console;
-import texture;
-import transform;
-import types;
-import window;
+export module core.sprite;
+import core.console;
+import core.texture;
+import core.transform;
+import core.types;
+import core.window;
+import core.shader;
+import std;
 
 static U8 s_scale = 1;
 
 struct Sprite {
-private:
-    I32   m_id            = -1,
-          m_transform     = -1;
-    U8    m_layer         = 0,
-          m_tile_set      = 0;
-    F32   m_angle         = 0.0F,
-          m_start_angle   = 0.0F;
-    Vec2F m_origin        = { 0.0F, 0.0F };
-    bool  m_is_bg         = false,
-          m_is_debug      = false,
-          m_is_hidden     = false,
-          m_is_leftward   = false,
-          m_is_upended    = false,
-          m_is_in_view    = false;
-    Vec2F m_offset        = { 0.0F, 0.0F },
-          m_start_offset  = { 0.0F, 0.0F },
-          m_prev_position = { 0.0F, 0.0F },
-          m_level         = { 0.0F, 0.0F },
-          m_center        = { 0.0F, 0.0F };
-    Color m_color         = { 127, 127, 127 },
-          m_start_color   = { 127, 127, 127 };
-    RectI m_rect          = { 0, 0, 16, 16 };
+private:    
+    I32   m_id              = -1,
+          m_transform       = -1;
+    U8    m_layer           = 0,
+          m_tile_set        = 0;
+    F32   m_angle           = 0.0F,
+          m_start_angle     = 0.0F;
+    Vec2F m_origin          = { 0.0F, 0.0F },
+          m_start_origin    = { 0.0F, 0.0F },
+          m_offset          = { 0.0F, 0.0F },
+          m_scale           = { 1.0F, 1.0F },
+          m_start_offset    = { 0.0F, 0.0F },
+          m_prev_position   = { 0.0F, 0.0F },
+          m_level           = { 0.0F, 0.0F },
+          m_center          = { 0.0F, 0.0F };
+    Color m_color           = { 255, 255, 255 },
+          m_start_color     = { 255, 255, 255 };
+    RectI m_rect            = { 0, 0, 16, 16 };
+
     std::filesystem::path m_texture_path;
     sf::Sprite m_sf_sprite;
     sf::Texture* m_sf_texture;
+
+    Shader m_shader;
+
+    bool  m_is_bg           = false,
+          m_is_debug        = false,
+          m_is_hidden       = false,
+          m_is_leftward     = false,
+          m_is_upended      = false,
+          m_is_in_view      = false,
+          m_is_using_shader = false;
 public:
     Sprite() = delete;
-    Sprite(std::filesystem::path path) : m_texture_path(path), m_sf_sprite(*texture::load(path)), m_sf_texture(texture::load(path)) { }
+    Sprite(std::filesystem::path path) : m_texture_path(path),
+                                         m_sf_sprite(*texture::load(path)),
+                                         m_sf_texture(texture::load(path)) {
+    }
     
     Sprite& operator=(const Sprite& other) {
-        m_transform = other.m_transform;
-        m_layer        = other.m_layer;
-        m_tile_set     = other.m_tile_set;
-        m_angle        = other.m_angle;
-        m_start_angle  = other.m_start_angle;
-        m_origin       = other.m_origin;
-        m_is_debug     = other.m_is_debug;
-        m_is_hidden    = other.m_is_hidden;
-        m_is_leftward  = other.m_is_leftward;
-        m_is_upended   = other.m_is_upended;
-        m_is_in_view   = other.m_is_in_view;
-        m_offset       = other.m_offset;
-        m_start_offset = other.m_start_offset;
-        m_level        = other.m_level;
-        m_center       = other.m_center;
-        m_color        = other.m_color;
-        m_start_color  = other.m_start_color;        
-        m_rect         = other.m_rect;
-        m_texture_path = other.m_texture_path;
-        m_sf_sprite    = other.m_sf_sprite;
-        m_sf_texture   = other.m_sf_texture;
+        m_transform       = other.m_transform;
+        m_layer           = other.m_layer;
+        m_tile_set        = other.m_tile_set;
+        m_angle           = other.m_angle;
+        m_start_angle     = other.m_start_angle;
+        m_origin          = other.m_origin;
+        m_start_origin    = other.m_start_origin;
+        m_offset          = other.m_offset;
+        m_scale           = other.m_scale;
+        m_start_offset    = other.m_start_offset;
+        m_level           = other.m_level;
+        m_center          = other.m_center;
+        m_color           = other.m_color;
+        m_start_color     = other.m_start_color;        
+        m_rect            = other.m_rect;
+        m_texture_path    = other.m_texture_path;
+        m_sf_sprite       = other.m_sf_sprite;
+        m_sf_texture      = other.m_sf_texture;
+        m_is_debug        = other.m_is_debug;
+        m_is_hidden       = other.m_is_hidden;
+        m_is_leftward     = other.m_is_leftward;
+        m_is_upended      = other.m_is_upended;
+        m_is_in_view      = other.m_is_in_view;
+        m_is_using_shader = other.m_is_using_shader;
         return *this;
     }
-    I32   id()            const { return m_id;            } void id(cI32 id)             { m_id            = id; }
-    I32   transform()     const { return m_transform;     } void transform(cI32 id)      { m_transform     = id; }
-    U8    layer()         const { return m_layer;         } void layer(cU8 l)            { m_layer         =  l; }
-    U8    tile_set()      const { return m_tile_set;      } void tile_set(cU8 t)         { m_tile_set      =  t; }
-    bool  is_bg()         const { return m_is_bg;         } void is_bg(bool q)           { m_is_bg         =  q; }
-    bool  is_debug()      const { return m_is_debug;      } void is_debug(bool q)        { m_is_debug      =  q; }
-    bool  is_hidden()     const { return m_is_hidden;     } void is_hidden(bool q)       { m_is_hidden     =  q; }
-    bool  is_leftward()   const { return m_is_leftward;   } void is_leftward(bool q)     { m_is_leftward   =  q; }
-    bool  is_upended()    const { return m_is_upended;    } void is_upended(bool q)      { m_is_upended    =  q; }
-    bool  is_in_view()    const { return m_is_in_view;    } void is_in_view(bool q)      { m_is_in_view    =  q; }
-    Vec2F prev_position() const { return m_prev_position; } void prev_position(cVec2F p) { m_prev_position =  p; }
-    Vec2F level()         const { return m_level;         } void level(cVec2F l)         { m_level         =  l; }
-    Vec2F center()        const { return m_center;        } void center(cVec2F c)        { m_center        =  c; }
-    Vec2F offset()        const { return m_offset;        } void offset(cVec2F o)        { m_offset        =  o; }
-    void  offset_x(cF32 x)     { m_offset.x  = x; }    
-    void  offset_y(cF32 y)     { m_offset.y  = y; }
-    void  offset_add(cVec2F o) { m_offset   += o; }
-    void  offset_add_x(cF32 x) { m_offset.x += x; }
-    void  offset_add_y(cF32 y) { m_offset.y += y; }
-    Vec2F start_offset()  const { return m_start_offset;  } void start_offset(cVec2F s)  { m_start_offset  = s;  }
-    Color color()         const { return m_color;         } void color(Color c)          { m_color         = c;  }
-    Color start_color()   const { return m_start_color;   } void start_color(Color c)    { m_start_color   = c;  }
+    I32   id()              const { return m_id;            } void id(cI32 id)             { m_id            = id; }
+    I32   transform()       const { return m_transform;     } void transform(cI32 id)      { m_transform     = id; }
+    U8    layer()           const { return m_layer;         } void layer(cU8 l)            { m_layer         =  l; }
+    U8    tile_set()        const { return m_tile_set;      } void tile_set(cU8 t)         { m_tile_set      =  t; }
+    bool  is_bg()           const { return m_is_bg;         } void is_bg(bool q)           { m_is_bg         =  q; }
+    bool  is_debug()        const { return m_is_debug;      } void is_debug(bool q)        { m_is_debug      =  q; }
+    bool  is_hidden()       const { return m_is_hidden;     } void is_hidden(bool q)       { m_is_hidden     =  q; }
+    bool  is_leftward()     const { return m_is_leftward;   } void is_leftward(bool q)     { m_is_leftward   =  q; }
+    bool  is_upended()      const { return m_is_upended;    } void is_upended(bool q)      { m_is_upended    =  q; }
+    bool  is_in_view()      const { return m_is_in_view;    } void is_in_view(bool q)      { m_is_in_view    =  q; }
+    bool  is_using_shader() const { return m_is_using_shader; }
+    Vec2F prev_position()   const { return m_prev_position; } void prev_position(cVec2F p) { m_prev_position =  p; }
+    Vec2F level()           const { return m_level;         } void level(cVec2F l)         { m_level         =  l; }
+    Vec2F center()          const { return m_center;        } void center(cVec2F c)        { m_center        =  c; }
+    Vec2F offset()          const { return m_offset;        } void offset(cVec2F o)        { m_offset        =  o; }
+    void  offset_x(cF32 x)        { m_offset.x  = x; }    
+    void  offset_y(cF32 y)        { m_offset.y  = y; }
+    void  offset_add(cVec2F o)    { m_offset   += o; }
+    void  offset_add_x(cF32 x)    { m_offset.x += x; }
+    void  offset_add_y(cF32 y)    { m_offset.y += y; }
+    Vec2F start_offset()    const { return m_start_offset;  } void start_offset(cVec2F s)  { m_start_offset  = s;  }
+    Color color()           const { return m_color;         }
+    void color(cColor c) {
+        m_color = c;
+        if (m_is_using_shader) {
+            m_shader.color(m_color);
+        }
+    }
+    void screen_color(cColor c) {
+        if (m_is_using_shader) {
+            m_shader.screen_color(c);
+        }
+    }
+    Color start_color()     const { return m_start_color;   } void start_color(Color c)    { m_start_color   = c;  }
     Vec2U texture_extent() { return { m_sf_sprite.getTexture().getSize().x, m_sf_sprite.getTexture().getSize().y }; }
     sf::Sprite& sf_sprite() { return m_sf_sprite; }
+    Shader& shader() { return m_shader; }
+    void load_shader(const std::filesystem::path& vert_path, const std::filesystem::path& frag_path) {
+        m_is_using_shader = m_shader.load(vert_path, frag_path);
+    }
+    const sf::Shader* sf_shader() { return m_shader.get_sf_shader(); }
     Vec2F origin() const { return m_origin; }
     void origin(cVec2F o) {
         m_origin = o;
         m_sf_sprite.setOrigin(sf::Vector2f(o.x, o.y));
     }
-    F32 start_angle() const { return m_start_angle; } void start_angle(cF32 a) { m_start_angle = a; }
-    F32 angle()       const { return m_angle; }
+    Vec2F start_origin() const { return m_start_origin; } void start_origin(cVec2F o) { m_start_origin = o; }
+    F32 start_angle()    const { return m_start_angle;  } void start_angle(cF32 a)    { m_start_angle  = a; }
+    F32 angle()          const { return m_angle;        }
     void angle(F32 degrees) {
         if (degrees > 360.0F) degrees -= 360.0F;
         m_angle = degrees + m_start_angle;
@@ -149,11 +176,15 @@ public:
         m_rect.h = h;
         m_sf_sprite.setTextureRect(sf::IntRect({ m_rect.x, m_rect.y }, { m_rect.w, m_rect.h }));
     }
+    Vec2F scale() const  { return m_scale; }
+    void scale(cVec2F s) { m_scale   = s;  }
+    void scale_x(cF32 x) { m_scale.x = x;  }
+    void scale_y(cF32 y) { m_scale.y = y;  }
     void update() {
         rect(m_rect);
         m_sf_sprite.setOrigin({ m_origin.x, m_origin.y });
 
-        m_sf_sprite.setScale({ (m_is_leftward ? -1.0F : 1.0F) * s_scale, (m_is_upended ? -1.0F : 1.0F) * s_scale});
+        m_sf_sprite.setScale({ (m_is_leftward ? -m_scale.x : m_scale.x) * s_scale, (m_is_upended ? -m_scale.y : m_scale.y) * s_scale});
 
         //if (position != prev_position) {
             //m_transformed_position = position + position();
@@ -220,6 +251,7 @@ export namespace sprite {
     Vec2F prev_position(cI32 i)  { return is_valid(i) ? s_sprites.at(i)->prev_position() : Vec2F{}; }
     Vec2F level(cI32 i)          { return is_valid(i) ? s_sprites.at(i)->level()         : Vec2F{}; }
     Vec2F origin(cI32 i)         { return is_valid(i) ? s_sprites.at(i)->origin()        : Vec2F{}; }
+    Vec2F start_origin(cI32 i)   { return is_valid(i) ? s_sprites.at(i)->start_origin()  : Vec2F{}; }
     Vec2F center(cI32 i)         { return is_valid(i) ? s_sprites.at(i)->center()        : Vec2F{}; }
     F32   angle(cI32 i)          { return is_valid(i) ? s_sprites.at(i)->angle()         :    0.0F; }
     F32   start_angle(cI32 i)    { return is_valid(i) ? s_sprites.at(i)->start_angle()   :    0.0F; }
@@ -227,6 +259,7 @@ export namespace sprite {
     Color color(cI32 i)          { return is_valid(i) ? s_sprites.at(i)->color()         : Color{}; }
     Color start_color(cI32 i)    { return is_valid(i) ? s_sprites.at(i)->start_color()   : Color{}; }
     RectI rect(cI32 i)           { return is_valid(i) ? s_sprites.at(i)->rect()          : RectI{}; }
+    Vec2F scale(cI32 i)          { return is_valid(i) ? s_sprites.at(i)->scale()         : Vec2F{}; }
     Vec2U texture_extent(cI32 i)   { return is_valid(i) ? s_sprites.at(i)->texture_extent()  : Vec2U{}; }
     std::filesystem::path texture_path(cI32 i) { return is_valid(i) ? s_sprites.at(i)->texture_path() : ""; }
 
@@ -244,19 +277,28 @@ export namespace sprite {
     void offset_add(cI32 i, cVec2F o)    { if (is_valid(i)) s_sprites.at(i)->offset_add(o);    }
     void start_offset(cI32 i, cVec2F s)  { if (is_valid(i)) s_sprites.at(i)->start_offset(s);  }
     void origin(cI32 i, cVec2F o)        { if (is_valid(i)) s_sprites.at(i)->origin(o);        }
+    void start_origin(cI32 i, cVec2F o)  { if (is_valid(i)) s_sprites.at(i)->start_origin(o);  }
     void prev_position(cI32 i, cVec2F p) { if (is_valid(i)) s_sprites.at(i)->prev_position(p); }
     void level(cI32 i, cVec2F l)         { if (is_valid(i)) s_sprites.at(i)->level(l);         }    
     void angle_add(cI32 i, cF32 a)       { if (is_valid(i)) s_sprites.at(i)->angle_add(a);     }
     void angle(cI32 i, cF32 a)           { if (is_valid(i)) s_sprites.at(i)->angle(a);         }
     void start_angle(cI32 i, cF32 a)     { if (is_valid(i)) s_sprites.at(i)->start_angle(a);   }
-    void color(cI32 i, Color c)          { if (is_valid(i)) s_sprites.at(i)->color(c);         }
-    void start_color(cI32 i, Color c)    { if (is_valid(i)) s_sprites.at(i)->start_color(c);   }
+    void color(cI32 i, cColor c)         { if (is_valid(i)) s_sprites.at(i)->color(c);         }
+    void screen_color(cI32 i, cColor c)  { if (is_valid(i)) s_sprites.at(i)->screen_color(c);  }
+    void start_color(cI32 i, cColor c)   { if (is_valid(i)) s_sprites.at(i)->start_color(c);   }
     void rect(cI32 i, RectI r)           { if (is_valid(i)) s_sprites.at(i)->rect(r);          }
     void rect_x(cI32 i, cI32 x)          { if (is_valid(i)) s_sprites.at(i)->rect_x(x);        }
     void rect_y(cI32 i, cI32 y)          { if (is_valid(i)) s_sprites.at(i)->rect_y(y);        }
     void rect_w(cI32 i, cI32 w)          { if (is_valid(i)) s_sprites.at(i)->rect_w(w);        }
     void rect_h(cI32 i, cI32 h)          { if (is_valid(i)) s_sprites.at(i)->rect_h(h);        }
+    void scale(cI32 i, cVec2F s)         { if (is_valid(i)) s_sprites.at(i)->scale(s);         }
+    void scale_x(cI32 i, cI32 x)         { if (is_valid(i)) s_sprites.at(i)->scale_x(x);       }
+    void scale_y(cI32 i, cI32 y)         { if (is_valid(i)) s_sprites.at(i)->scale_y(y);       }
     void texture(cI32 i, const std::filesystem::path path) { if (is_valid(i)) s_sprites.at(i)->texture(path); }
+
+    void load_shader(cI32 i, const std::filesystem::path& vert_path, const std::filesystem::path& frag_path) {
+        if (is_valid(i)) s_sprites.at(i)->load_shader(vert_path, frag_path);
+    }
     
     cI32 make(const std::filesystem::path& path) {
         Sprite* object = new Sprite(path);
@@ -312,7 +354,15 @@ export namespace sprite {
         s_sprites.at(i)->is_in_view(true);
 
         s_scale = window->scale();
-        window->draw_sf_sprite(s_sprites.at(i)->sf_sprite());
+
+        if (s_sprites.at(i)->is_using_shader()) {
+            s_sprites.at(i)->screen_color(window->screen_color());
+            window->draw_sf_sprite(s_sprites.at(i)->sf_sprite(), s_sprites.at(i)->sf_shader());
+        }
+        else {
+            window->draw_sf_sprite(s_sprites.at(i)->sf_sprite());
+        }
+
     }
     void draw_in_layer(std::unique_ptr<Window>& window, cU8 layer) {
         for (const auto& i : ids_in_layer(layer)) {
@@ -355,6 +405,11 @@ export namespace sprite {
     }
     void save_level(const std::filesystem::path& path, std::vector<I32>& grid_sprites) {
         console::log("sprite::save_level...");
+
+        std::sort(grid_sprites.begin(), grid_sprites.end(),
+                  [](cI32 a, cI32 b) { return s_sprites.at(a)->offset() < s_sprites.at(b)->offset(); }
+        );
+
         std::vector<Sprite*> to_save;
         for (auto& i : grid_sprites) {
             cU16   rows    = s_sprites.at(i)->rect().h / 16;
@@ -367,10 +422,10 @@ export namespace sprite {
                         /*std::for_each(m_objects.cbegin(), m_objects.cend(),
                         [&](Sprite* i) { if (i and i->offset == offset + Vec2F{ x * 16.0F, y * 16.0F }) sprites_to_save.emplace_back(i); }
                         );*/
-                        for (auto& i : s_sprites) {
-                            if (!i) continue;
-                            if (i->layer() == layer and i->offset() == offset + Vec2F{x * 16.0F, y * 16.0F}) {
-                                to_save.emplace_back(i);
+                        for (auto& sprite : s_sprites) {
+                            if (!sprite) continue;
+                            if (sprite->layer() == layer and sprite->offset() == offset + Vec2F{x * 16.0F, y * 16.0F}) {
+                                to_save.emplace_back(sprite);
                             }
                         }
                     }

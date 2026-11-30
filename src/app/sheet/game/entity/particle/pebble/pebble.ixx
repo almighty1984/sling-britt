@@ -1,11 +1,11 @@
-export module entity.particle.pebble;
+export module app.game.entity.particle.pebble;
 import app.config;
-import console;
-import entity.particle;
-import aabb;
-import random;
-import sound;
-import sprite;
+import core.console;
+import app.game.entity.particle;
+import app.game.aabb;
+import core.random;
+import core.sound;
+import core.sprite;
 
 export namespace entity {
     class ParticlePebble : public Particle {
@@ -34,12 +34,14 @@ export namespace entity {
                 }
             }
 
+            velocity_add_y(acceleration().y);
+
             if (velocity().x > acceleration().x or velocity().x < -acceleration().x or
                 velocity().y > acceleration().y or velocity().y < -acceleration().y) {
                 F32 radians = std::atan2f(velocity().y, velocity().x);
-                if (radians < 0.0F) radians += (2 * PI);
+                if (radians < 0.0F) radians += (2 * std::numbers::pi);
 
-                cF32 degrees = radians * 180 / PI;
+                cF32 degrees = radians * 180 / std::numbers::pi;
 
                 sprite::angle(m_sprite, degrees);
             }

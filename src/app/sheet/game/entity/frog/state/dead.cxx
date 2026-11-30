@@ -1,4 +1,4 @@
-module entity.frog;
+module app.game.entity.frog;
 
 namespace entity {
     void Frog::state_dead(cF32 dt) {
@@ -51,13 +51,13 @@ namespace entity {
         //velocity().y *= 0.9F;
         move_velocity({});
 
-        if (m_config.time_to_be_dead() == 0 or m_config.time_to_be_dead() == U16_MAX) {
-            return;
-        }
-        if (m_time_left_dead > 0) {
-            --m_time_left_dead;
-        }
-        return;
+        //if (m_config.time_to_be_dead() == 0 or m_config.time_to_be_dead() == U16_MAX) {
+        //    return;
+        //}
+        //if (m_time_left_dead > 0) {
+        //    --m_time_left_dead;
+        //}
+        //return;
         if (!is_start_in_view()) {
             if (m_time_left_dead == 0) {
                 console::log(class_name(), "::state_dead() done being dead\n");

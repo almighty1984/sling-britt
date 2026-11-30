@@ -1,4 +1,4 @@
-module entity.particle.bubble;
+module app.game.entity.particle.bubble;
 
 namespace entity {
     void ParticleBubble::state_idle(cF32 dt) {

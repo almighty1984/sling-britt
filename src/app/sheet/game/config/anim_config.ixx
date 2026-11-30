@@ -1,8 +1,8 @@
-export module anim.config;
-import anim;
-import entity;
-import sprite;
-import types;
+export module app.game.config.anim;
+import app.game.anim;
+import app.game.entity;
+import core.sprite;
+import core.types;
 import std;
 
 export namespace anim {

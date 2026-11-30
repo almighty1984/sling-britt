@@ -1,9 +1,9 @@
-module sheet.edit;
-import console;
-import input;
-import transform;
-import sprite;
-import types;
+module app.edit;
+import core.console;
+import core.input;
+import core.transform;
+import core.sprite;
+import core.types;
 
 namespace sheet {
     bool Edit::init_brush(U8 size) {

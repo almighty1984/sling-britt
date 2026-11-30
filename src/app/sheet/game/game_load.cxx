@@ -1,28 +1,30 @@
-module sheet.game;
-import sheet.game.save;
-import camera;
-import console;
-import entity.bee;
-import entity.bee_hive;
-import entity.brick;
-import entity.bridge;
-import entity.bug;
-import entity.frog;
-import entity.grass;
-import entity.conduit;
-import entity.flag;
-import entity.lever;
-import entity.logic_and;
-import entity.logic_not;
-import entity.logic_or;
-import entity.mole;
-import entity.spring;
-import entity.train;
-import entity.track;
-import entity.water_line;
-import level_config;
-import random;
-import sprite;
+module app.game;
+import app.game.save;
+import app.game.camera;
+import core.console;
+import app.game.entity.bee;
+import app.game.entity.bee_hive;
+import app.game.entity.brick;
+import app.game.entity.bridge;
+import app.game.entity.bug;
+import app.game.entity.frog;
+import app.game.entity.grass;
+import app.game.entity.conduit;
+import app.game.entity.flag;
+import app.game.entity.knight;
+import app.game.entity.lever;
+import app.game.entity.logic_and;
+import app.game.entity.logic_not;
+import app.game.entity.logic_or;
+import app.game.entity.mole;
+import app.game.entity.spawn_drop;
+import app.game.entity.spring;
+import app.game.entity.train;
+import app.game.entity.track;
+import app.game.entity.water_line;
+import app.game.level_config;
+import core.random;
+import core.sprite;
 
 namespace sheet {
     std::map<U16, std::string> Game::load_types_from_bin() {
@@ -36,266 +38,281 @@ namespace sheet {
         U16 type_count = 0;
         in_file.read((I8*)&type_count, sizeof(U16));
 
-        console::log("sheet::Game::load_types_from_bin() count: ", type_count, "\n");
+        console::log(class_name(), "::load_types_from_bin() count: ", type_count, "\n");
 
         for (U16 i = 0; i < type_count; ++i) {
             U16 number = 0;
             char type[32] = {};
             in_file.read((I8*)&number, sizeof(U16));
             in_file.read((I8*)type, sizeof(char) * 32);
-
             //console::log("type: ", number, " ", type, "\n");
-
             types_map.emplace(number, type);
-
         }
         in_file.close();
         return types_map;
     }
 
+    bool Game::create_trail_from(entity::Object* trigger_entity) {
+        if (!trigger_entity) {
+            console::error(class_name(), "::create_trail_from() invalid trigger entity\n");
+            return false;
+        }
 
-    void Game::check_to_add_input_from(entity::Object* trigger_entity) {
-        //if (trigger_entity->type() != entity::Type::track_trigger_UL) {
-        //    //console::log("")
-        //    return;
-        //}
+        entity::Object* prev_entity           = trigger_entity,
+                      * entity                = nullptr,
+                      * start_of_track_entity = nullptr;
 
-        entity::Object* current_entity = nullptr;
+        Vec2F offset_to_next = { 0.0F, -16.0F };
 
-        entity::Object* prev_entity = trigger_entity;
-        entity::Object* start_of_loop_entity = nullptr;
+        bool is_start_found       = false,
+             is_first_track_found = false;
 
-        Vec2F current_pos = {};
+        bool is_clockwise = trigger_entity->type() == entity::Type::trigger_lever_off or
+                            trigger_entity->type() == entity::Type::trigger_lever_on;
 
-        Vec2F offset_to_next = { 0.0F, -16.0F },
-            offset_to_next2 = { 0.0F,   0.0F },
-            offset_to_next3 = {};
-        for (auto& entity : m_unlocked_entities) {
+        find_first_track:
+
+        for (auto* entity : m_unlocked_entities) {
+            if (!entity) continue;
             if (entity->start_offset() == prev_entity->start_offset() + offset_to_next) {
-                //console::log("sheet::Game::check_to_add_input_from() entity above trigger: ", entity::to_string(entity->type()), "\n");
-                //current_offset = trigger_entity->start_offset() + Vec2F{ 0.0F,-16.0F };
-                bool is_track_found = false;
+
+                cVec2F pos      = entity->start_offset(),
+                       prev_pos = prev_entity->start_offset();
+
+                if (is_conduit(entity->type())) {
+                    is_start_found = true;
+                    is_first_track_found = true;
+                    start_of_track_entity = entity;
+                }
+
                 switch (entity->type()) {
-                case entity::Type::conduit_corner_UR: {
-                    offset_to_next = { -16.0F, 0.0F };
-                    break;
+                    case entity::Type::track_trigger_UL: {                        
+                        offset_to_next = { is_clockwise ? -16.0F : 16.0F,  0.0F };
+                        is_start_found = true;
+                        break;
+                    }                    
+                    case entity::Type::conduit_UD: { offset_to_next = { 0.0F, -16.0F }; break; }
+                    case entity::Type::track_UD:   { offset_to_next = { 0.0F, -16.0F }; break; }
+                    default: {
+                        if (is_track(entity->type()) or is_conduit(entity->type()) and is_start_found) {
+                            is_first_track_found = true;
+                            start_of_track_entity = entity;
+                            console::log(class_name(), "::create_trail_from() found track ", to_string(entity->type()), "\n");
+                        }
+                        break;
+                    }
                 }
-                case entity::Type::track_trigger_UL: {
-                    offset_to_next = { -16.0F, 0.0F };
-                    is_track_found = true;
-                    start_of_loop_entity = entity;
-                    break;
-                }
-                case entity::Type::conduit_corner_UL: {
-                    offset_to_next = { 16.0F, 0.0F };
-                    break;
-                }
-                case entity::Type::track_trigger_UR: {
-                    offset_to_next = { 16.0F, 0.0F };
-                    is_track_found = true;
-                    start_of_loop_entity = entity;
-                    break;
-                }
-                case entity::Type::conduit_UD: {
-                    offset_to_next = { 0.0F, -16.0F };
-                    break;
-                }
-                case entity::Type::track_UD: {
-                    is_track_found = false;
-                    offset_to_next = { 0.0F, -16.0F };
-                    break;
-                }
-                }
-
                 entity->add_input(prev_entity);
-
-                console::log(to_string(entity->type()), " add input: ", to_string(prev_entity->type()), "\n");
-
-                entity->direction(offset_to_next);
+                entity->parent(trigger_entity);
+                prev_entity->direction(pos - prev_pos);
                 prev_entity = entity;
-
-                current_entity = entity;
-                current_pos = entity->start_offset();
-
-                if (is_track_found) {
-                    console::log("state::Game::check_to_add_input_from() found trigger direction: ", entity->direction().x, " ", entity->direction().y, "\n");
+                if (is_first_track_found) {
                     break;
                 }
+                goto find_first_track;
             }
         }
 
+        if (!start_of_track_entity) {
+            console::error(class_name(), "::check_to_add_input_from() invalid start of track entity\n");
+            return false;
+        }
 
+        console::log("START OF TRACK: ", to_string(start_of_track_entity->type()), "\n");
 
-        while (1) {
-        start_of_loop:
+        U8 layer = start_of_track_entity->start_layer();
+                
+        //std::vector<entity::Object*> visited_tracks;
 
-            cVec2F pos = current_entity->start_offset(),
-                prev_pos = prev_entity->start_offset();
+        Vec2F pos      = start_of_track_entity->start_offset(),
+              prev_pos = start_of_track_entity->start_offset() - offset_to_next;
 
-            std::vector<Vec2F> offsets_to_check;
-            //console::log(class_name(), "::check_to_add_input_from() current entity: ", to_string(current_entity->type()), "\n");
-            switch (current_entity->type()) {
-            case entity::Type::track_trigger_UL: {
-                offsets_to_check.push_back({ -16.0F, 0.0F });
-                //offset_to_next = { -16.0F, 0.0F };
-                start_of_loop_entity = current_entity;
-                break;
-            }
-            case entity::Type::track_trigger_UR: {
-                offsets_to_check.push_back({ 16.0F, 0.0F });
-                start_of_loop_entity = current_entity;
-                break;
-            }
+        prev_entity = start_of_track_entity;
+        entity = start_of_track_entity;
+
+    find_next_track:
+
+        std::vector<Vec2F> to_check;
+        //console::log(class_name(), "::check_to_add_input_from() current entity: ", to_string(current_entity->type()), "\n");
+
+        switch (entity->type()) {
+            case entity::Type::track_trigger_UL: { to_check.push_back({is_clockwise ? -16.0F : 16.0F,  0.0F }); break; }            
             case entity::Type::conduit_UD:
             case entity::Type::logic_not_UD:
-            case entity::Type::track_UD: {
-                offsets_to_check.push_back(prev_pos.y < pos.y ? Vec2F{ 0.0F,  16.0F } : Vec2F{ 0.0F, -16.0F });
-                break;
-            }
+            case entity::Type::track_UD:         { to_check.push_back(prev_pos.y < pos.y ? Vec2F{  0.0F, 16.0F } : Vec2F{  0.0F,-16.0F }); break; }
             case entity::Type::conduit_LR:
-            case entity::Type::track_LR: {
-                offsets_to_check.push_back(prev_pos.x < pos.x ? Vec2F{ 16.0F,   0.0F } : Vec2F{ -16.0F,   0.0F });
-                break;
-            }
+            case entity::Type::track_LR:         { to_check.push_back(prev_pos.x < pos.x ? Vec2F{ 16.0F,  0.0F } : Vec2F{-16.0F,  0.0F }); break; }
             case entity::Type::conduit_corner_DL:
-            case entity::Type::track_corner_DL: {
-                offsets_to_check.push_back(prev_pos.x > pos.x ? Vec2F{ 0.0F, -16.0F } : Vec2F{ 16.0F,   0.0F });
-                break;
-            }
+            case entity::Type::track_corner_DL:  { to_check.push_back(prev_pos.x > pos.x ? Vec2F{  0.0F,-16.0F } : Vec2F{ 16.0F,  0.0F }); break; }
             case entity::Type::conduit_corner_UL:
-            case entity::Type::track_corner_UL: {
-                offsets_to_check.push_back(prev_pos.x > pos.x ? Vec2F{ 0.0F,  16.0F } : Vec2F{ 16.0F,   0.0F });
-                break;
-            }
+            case entity::Type::track_corner_UL:  { to_check.push_back(prev_pos.x > pos.x ? Vec2F{  0.0F, 16.0F } : Vec2F{ 16.0F,  0.0F }); break; }
             case entity::Type::conduit_corner_UR:
-            case entity::Type::track_corner_UR: {
-                offsets_to_check.push_back(prev_pos.x < pos.x ? Vec2F{ 0.0F,  16.0F } : Vec2F{ -16.0F,   0.0F });
-                break;
-            }
+            case entity::Type::track_corner_UR:  { to_check.push_back(prev_pos.x < pos.x ? Vec2F{  0.0F, 16.0F } : Vec2F{-16.0F,  0.0F }); break; }
             case entity::Type::conduit_corner_DR:
-            case entity::Type::track_corner_DR: {
-                offsets_to_check.push_back(prev_pos.x < pos.x ? Vec2F{ 0.0F, -16.0F } : Vec2F{ -16.0F,   0.0F });
-                break;
-            }
+            case entity::Type::track_corner_DR:  { to_check.push_back(prev_pos.x < pos.x ? Vec2F{  0.0F,-16.0F } : Vec2F{-16.0F,  0.0F }); break; }
             case entity::Type::conduit_L_1x1_0:
-            case entity::Type::track_L_1x1_0: {
-                offsets_to_check.push_back(prev_pos.x < pos.x ? Vec2F{ 0.0F,  16.0F } : Vec2F{ -16.0F,   0.0F });
-                break;
-            }
+            case entity::Type::track_L_1x1_0:    { to_check.push_back(prev_pos.x < pos.x ? Vec2F{  0.0F, 16.0F } : Vec2F{-16.0F,  0.0F }); break; }
             case entity::Type::conduit_L_1x1_1:
-            case entity::Type::track_L_1x1_1: {
-                offsets_to_check.push_back(prev_pos.y < pos.y ? Vec2F{ 16.0F,   0.0F } : Vec2F{ 0.0F, -16.0F });
-                break;
-            }
+            case entity::Type::track_L_1x1_1:    { to_check.push_back(prev_pos.y < pos.y ? Vec2F{ 16.0F,  0.0F } : Vec2F{  0.0F,-16.0F }); break; }
             case entity::Type::conduit_R_1x1_0:
-            case entity::Type::track_R_1x1_0: {
-                offsets_to_check.push_back(prev_pos.y > pos.y ? Vec2F{ 16.0F,   0.0F } : Vec2F{ 0.0F,  16.0F });
-                break;
-            }
+            case entity::Type::track_R_1x1_0:    { to_check.push_back(prev_pos.y > pos.y ? Vec2F{ 16.0F,  0.0F } : Vec2F{  0.0F, 16.0F }); break; }
             case entity::Type::conduit_R_1x1_1:
-            case entity::Type::track_R_1x1_1: {
-                offsets_to_check.push_back(prev_pos.y < pos.y ? Vec2F{ -16.0F,   0.0F } : Vec2F{ 0.0F, -16.0F });
-                break;
-            }
+            case entity::Type::track_R_1x1_1:    { to_check.push_back(prev_pos.y < pos.y ? Vec2F{-16.0F,  0.0F } : Vec2F{  0.0F,-16.0F }); break; }
             case entity::Type::conduit_L_1x2_0:
-            case entity::Type::track_L_1x2_0: {
-                offsets_to_check.push_back(prev_pos.y < pos.y ? Vec2F{ 0.0F,  16.0F } : Vec2F{ -16.0F, -16.0F });
-                break;
-            }
+            case entity::Type::track_L_1x2_0:    { to_check.push_back(prev_pos.y < pos.y ? Vec2F{  0.0F, 16.0F } : Vec2F{-16.0F,-16.0F }); break; }
             case entity::Type::conduit_L_1x2_1:
             case entity::Type::track_L_1x2_1: {
-                //offset_to_next = prev_pos.y < pos.y ? Vec2F{ 16.0F,  16.0F } : Vec2F{ 0.0F, -16.0F };
-
                 if (prev_pos.y < pos.y) {
-                    offsets_to_check.push_back({ 16.0F,  0.0F });
-                    offsets_to_check.push_back({ 0.0F, 16.0F });
-                    offsets_to_check.push_back({ 16.0F, 16.0F });
+                    to_check.push_back({ 16.0F,  0.0F });
+                    to_check.push_back({  0.0F, 16.0F });
+                    to_check.push_back({ 16.0F, 16.0F });
                 } else {
-                    offsets_to_check.push_back({ 0.0F, -16.0F });
+                    to_check.push_back({  0.0F,-16.0F });
                 }
                 break;
             }
             case entity::Type::conduit_R_1x2_0:
             case entity::Type::track_R_1x2_0: {
-                offsets_to_check.push_back(prev_pos.y < pos.y ? Vec2F{ 0.0F,   16.0F } : Vec2F{ 16.0F, -16.0F });
+                if (prev_pos.y < pos.y) {
+                    to_check.push_back({  0.0F, 16.0F });
+                }
+                else {
+                    to_check.push_back({  0.0F,-16.0F });
+                    to_check.push_back({ 16.0F,-16.0F });
+                }
                 break;
             }
             case entity::Type::conduit_R_1x2_1:
             case entity::Type::track_R_1x2_1: {
                 if (prev_pos.y < pos.y) {
-                    offsets_to_check.push_back({ -16.0F,  16.0F });
-                    offsets_to_check.push_back({ 0.0F,  16.0F });
+                    to_check.push_back({ -16.0F,  16.0F });
+                    to_check.push_back({ 0.0F,  16.0F });
                 } else {
-                    offsets_to_check.push_back({ 0.0F, -16.0F });
+                    to_check.push_back({ 0.0F, -16.0F });
                 }
                 break;
             }
             case entity::Type::conduit_L_2x1_0:
-            case entity::Type::track_L_2x1_0: {
-                offsets_to_check.push_back(prev_pos.x < pos.x ? Vec2F{ 16.0F,  16.0F } : Vec2F{ -16.0F,   0.0F });
-                break;
-            }
+            case entity::Type::track_L_2x1_0: { to_check.push_back(prev_pos.x < pos.x ? Vec2F{ 16.0F, 16.0F } : Vec2F{ -16.0F,  0.0F }); break; }
             case entity::Type::conduit_L_2x1_1:
             case entity::Type::track_L_2x1_1: {
-                offsets_to_check.push_back(prev_pos.x < pos.x ? Vec2F{ 16.0F,   0.0F } : Vec2F{ -16.0F, -16.0F });
+                if (prev_pos.x < pos.x) {
+                    to_check.push_back({ 16.0F,  0.0F });
+                }
+                else {
+                    to_check.push_back({-16.0F,  0.0F });
+                    to_check.push_back({-16.0F,-16.0F });
+                }
                 break;
             }
             case entity::Type::conduit_R_2x1_0:
             case entity::Type::track_R_2x1_0: {
-                offsets_to_check.push_back(prev_pos.y > pos.y ? Vec2F{ 16.0F,   0.0F } : Vec2F{ -16.0F,  16.0F });
+                if (prev_pos.x < pos.x or prev_pos.y > pos.y) {
+                    to_check.push_back(Vec2F{ 16.0F, 0.0F });
+                }
+                else {
+                    to_check.push_back(Vec2F{ -16.0F,  0.0F });
+                    to_check.push_back(Vec2F{ -16.0F, 16.0F });
+                    to_check.push_back(Vec2F{   0.0F, 16.0F });
+                }
                 break;
             }
             case entity::Type::conduit_R_2x1_1:
             case entity::Type::track_R_2x1_1: {
                 if (prev_pos.x < pos.x) {
-                    offsets_to_check.push_back({ 16.0F, -16.0F });
-                    offsets_to_check.push_back({ 16.0F,   0.0F });
+                    to_check.push_back({ 16.0F, -16.0F });
+                    to_check.push_back({ 16.0F,   0.0F });
                 } else {
-                    offsets_to_check.push_back({ -16.0F,  0.0F });
+                    to_check.push_back({ -16.0F,  0.0F });
                 }
                 break;
             }
-            case entity::Type::logic_not_LR: {
-                offsets_to_check.push_back(prev_pos.x < pos.x ? Vec2F{ 16.0F, 0.0F } : Vec2F{ -16.0F,   0.0F });
-                break;
-            }
-            }
-
-            //console::log("current: ", to_string(current_entity->type()), " offset to next: ", offset_to_next.x, " ", offset_to_next.y, "\n");
-
-            for (auto& offset_to_check : offsets_to_check) {
-                auto it = std::find_if(m_unlocked_entities.begin(), m_unlocked_entities.end(),
-                    [current_pos, offset_to_check](const entity::Object* e) {
-                        return (is_conduit(e->type()) or is_logic(e->type()) or is_track(e->type())) and
-                            //offset_to_check != Vec2F{} and
-                            e->start_offset() == current_pos + offset_to_check;
-                    });
-
-                if (it == m_unlocked_entities.end()) continue;
-
-                if ((*it) == start_of_loop_entity) {
-                    console::log("1: found start of loop: ", to_string((*it)->type()), "\n");
-                    return;
-                }
-                prev_entity = current_entity;
-                (*it)->add_input(prev_entity);
-
-                //console::log(to_string((*it)->type()), " add input: ", to_string(prev_entity->type()), "\n");
-                (*it)->direction(pos - prev_pos);
-                //console::log("1: ", to_string((*it)->type()), " ", (*it)->direction().x, " ", (*it)->direction().y, "\n");
-                current_entity = (*it);
-                current_pos = (*it)->start_offset();
-
-                goto start_of_loop;
-            }
-
-            console::log(class_name(), "::check_to_add_input_from() no path forward found.\n");
-            return;
+            case entity::Type::logic_not_LR: { to_check.push_back(prev_pos.x < pos.x ? Vec2F{ 16.0F, 0.0F } : Vec2F{ -16.0F,  0.0F }); break; }
         }
+
+        //console::log("current: ", to_string(current_entity->type()), " offset to next: ", offset_to_next.x, " ", offset_to_next.y, "\n");
+        //console::log(class_name(), "::check_to_add_input_from() layer: ", (int)layer, "\n");
+
+
+        for (auto& offset : to_check) {
+            auto found_entity_it = std::find_if(m_unlocked_entities.begin(), m_unlocked_entities.end(),
+                [pos, offset, layer](const entity::Object* e) {
+                    return (is_conduit(e->type()) or is_logic(e->type()) or is_track(e->type())) and
+                        offset != Vec2F{} and
+                        e->start_layer() == layer and
+                        e->start_offset() == pos + offset;
+                });
+
+
+            if (found_entity_it == m_unlocked_entities.end()) continue;
+
+            entity::cType found_type = (*found_entity_it)->type();
+            
+            if (prev_pos.y < pos.y) {
+                if (entity->type() == entity::Type::track_L_1x2_1 and (found_type != entity::Type::track_L_1x2_0 and
+                                                                       found_type != entity::Type::track_R_1x2_0 and
+                                                                       found_type != entity::Type::track_R_1x2_1 and
+                                                                       found_type != entity::Type::track_R_2x1_0) ) {
+                    continue;
+                }
+                if (entity->type() == entity::Type::conduit_L_1x2_1 and (found_type != entity::Type::conduit_L_1x2_0 and
+                                                                         found_type != entity::Type::conduit_R_1x2_0 and
+                                                                         found_type != entity::Type::conduit_R_1x2_1 and
+                                                                         found_type != entity::Type::conduit_R_2x1_0) ) {
+                    continue;
+                }
+            }
+
+            //visited_tracks.push_back(prev_entity);
+
+
+            //prev_entity->sprite_angle(prev_entity->sprite_angle() + 45.0F);
+
+
+            prev_entity->direction(pos - prev_pos);
+            prev_entity->start_direction(pos - prev_pos);
+
+            //console::log(class_name(), "::check_to_add_input_from() found entity: ", to_string((*found_entity_it)->type()), "\n");
+            //if (is_conduit((*found_entity_it)->type()) or is_logic((*found_entity_it)->type())) {
+                console::log("prev: ", to_string(prev_entity->type()), " ", prev_entity->direction().x, " ", prev_entity->direction().y, "\n");
+            //}
+
+
+
+            prev_entity = entity;
+            entity = *found_entity_it;
+
+            entity->add_input(prev_entity);
+            entity->parent(trigger_entity);
+
+            pos = entity->start_offset();
+            prev_pos = prev_entity->start_offset();
+
+
+
+            if (*found_entity_it == start_of_track_entity) {
+                console::log(class_name(), "::check_to_add_input_from() 1: found start of loop: ", to_string((*found_entity_it)->type()), "\n");
+
+                //for (size_t i = 0; i < visited_tracks.size(); ++i) {
+                //    if (visited_tracks.at(i)) {
+                //        console::log(to_string(visited_tracks.at(i)->type()), " direction: ", visited_tracks.at(i)->direction().x, " ", visited_tracks.at(i)->direction().y, "\n");
+                //    }
+                //}
+                return true;
+            }
+
+            goto find_next_track;
+        }
+        console::log(class_name(), "::check_to_add_input_from() found nothing more\n");
+        return false;
     }
 
-    void Game::connect_bridges(cVec2F offset_to_next) {        
-        console::log(class_name(), "::connect_bridges()\n");
+    void Game::connect_bridges(cVec2F offset_to_next) {
+
+        //std::sort(m_bridge_entities.begin(), m_bridge_entities.end());
+
+
+        console::log(class_name(), "::connect_bridges() ", m_bridge_entities.size(), " offset to next: ", offset_to_next.x, " ", offset_to_next.y, "\n");
         std::list<I32> bridges_L;
         std::list<I32> bridges_R;
         for (I16 bridge_i = 0; bridge_i < m_bridge_entities.size(); ++bridge_i) {
@@ -303,6 +320,8 @@ namespace sheet {
 
             if (bridge_i == 0 or m_bridge_entities.at(bridge_i)->start_position().x - m_bridge_entities.at(bridge_i - 1)->start_position().x > 16.0F) {
                 m_bridge_entities.at(bridge_i)->is_near_wall_L(true);
+
+                console::log("bridge root L: ", m_bridge_entities.at(bridge_i)->start_position().x, " ", m_bridge_entities.at(bridge_i)->start_position().y, "\n");
                 bridges_L.push_back(bridge_i);
             }
             if (bridge_i > 1) {
@@ -311,13 +330,17 @@ namespace sheet {
                     ) {
                     //console::log("\n\nfound the last bridge ", bridge_i, "\n\n");
                     m_bridge_entities.at(bridge_i)->is_near_wall_R(true);
+
+                    console::log("bridge root R: ", m_bridge_entities.at(bridge_i)->start_position().x, " ", m_bridge_entities.at(bridge_i)->start_position().y, "\n");
                     bridges_R.push_back(bridge_i);
                 }
             }
         }
 
-        console::log("num bridges L: ", bridges_L.size(), "\n");
-        console::log("num bridges R: ", bridges_R.size(), "\n");
+        console::log(class_name(), "::connect_bridges() num bridges L: ", bridges_L.size(), "\n");
+        console::log(class_name(), "::connect_bridges() num bridges R: ", bridges_R.size(), "\n");
+
+
 
 
 
@@ -329,29 +352,63 @@ namespace sheet {
 
             if (!current_entity) continue;
 
+            current_entity->add_root(bridge_entity_L);
+            current_entity->add_root(bridge_entity_R);
+
+            console::log("bridge: ", to_string(current_entity->type()), " start position: ",
+                         current_entity->start_position().x, " ", current_entity->start_position().y, "\n");
+
+
+            //cVec2F next_pos = current_entity->start_position() + offset_to_next;
+            //
+            //auto found_bridge_it = std::find_if(m_bridge_entities.begin(), m_bridge_entities.end(),
+            //    [next_pos](const entity::Object* e) {
+            //        return (e->start_position() == next_pos) ? e : nullptr;
+            //    });
+            //
+            //
+            //if (!*found_bridge_it) continue;
+            //
+            //prev_entity = current_entity;
+            //current_entity = *found_bridge_it;
+            //
+            //if (prev_entity) {
+            //    prev_entity->add_child(current_entity);
+            //}
+            //current_entity->add_child(prev_entity);
+            //
+            //if (current_entity->is_near_wall_R()) {
+            //    console::log("found bridge R: ", to_string(current_entity->type()), "\n");
+            //    bridges_R.pop_front();
+            //}
+
             for (auto& bridge_entity : m_bridge_entities) {
                 if (!bridge_entity) continue;
 
+                //console::log("bridge entity: ", to_string(bridge_entity->type()), " start position: ",
+                    //bridge_entity->start_position().x, " ", bridge_entity->start_position().y, "\n");
                 if (bridge_entity->start_position() == current_entity->start_position() + offset_to_next) {
                     console::log("found bridge entity: ", to_string(bridge_entity->type()), "\n");
-
-
-                    current_entity->add_root(bridge_entity_L);
-                    current_entity->add_root(bridge_entity_R);
-
+            
                     prev_entity = current_entity;
                     current_entity = bridge_entity;
-
+            
                     if (prev_entity) {
                         prev_entity->add_child(current_entity);
                     }
                     current_entity->add_child(prev_entity);
+
+                    current_entity->add_root(bridge_entity_L);
+                    current_entity->add_root(bridge_entity_R);
+
+
+                    if (current_entity->is_near_wall_R()) {
+                        console::log("found bridge R: ", to_string(bridge_entity->type()), "\n");
+                        bridges_R.pop_front();
+                        break;
+                    }
                 }
-                if (current_entity->is_near_wall_R()) {
-                    console::log("found bridge R: ", to_string(bridge_entity->type()), "\n");
-                    bridges_R.pop_front();
-                    break;
-                }
+                
             }
         }
     }
@@ -394,8 +451,8 @@ namespace sheet {
 
         for (auto& i : sprite_data) {
             cVec2F tile_offset = { (F32)i.x, (F32)i.y };
-            if (tile_offset.x + 16.0F > m_num_level_tiles.x) m_num_level_tiles.x = tile_offset.x + 16.0F;
-            if (tile_offset.y + 16.0F > m_num_level_tiles.y) m_num_level_tiles.y = tile_offset.y + 16.0F;
+            if (tile_offset.x + 16.0F > m_farthest_level_tile.x) m_farthest_level_tile.x = tile_offset.x + 16.0F;
+            if (tile_offset.y + 16.0F > m_farthest_level_tile.y) m_farthest_level_tile.y = tile_offset.y + 16.0F;
             
             m_visible_layers.insert(i.layer);
 
@@ -462,22 +519,18 @@ namespace sheet {
 
                     bool is_random_leftward = false;
 
-
                     switch (entity_type) {
-                        case entity::Type::bee: {
+                        case entity::Type::bee:
                             m_entities.emplace_back(new entity::Bee);
                             break;
-                        }
-                        case entity::Type::bee_hive: {
+                        case entity::Type::bee_hive:
                             m_entities.emplace_back(new entity::BeeHive);
                             break;
-                        }
-                        case entity::Type::brick: {
+                        case entity::Type::brick:
                             m_entities.emplace_back(new entity::Brick);
                             break;
-                        }
                         case entity::Type::bridge: {
-                            //console::log("sheet::Game::load_level() found bridge: ", (int)i.layer, " ", tile_offset.x, " ", tile_offset.y, "\n\n");
+                            console::log("sheet::Game::load_level() found bridge: ", (int)i.layer, " ", tile_offset.x, " ", tile_offset.y, "\n\n");
                             //num_created = 2;
                             //add_to_offset.x = 8.0F;
 
@@ -486,17 +539,18 @@ namespace sheet {
                             m_entities.emplace_back(new entity::Bridge);
                             m_bridge_entities.emplace_back(m_entities.back());
 
-
                             //m_entities.emplace_back(new entity::Bridge);
                             //m_bridge_entities.emplace_back(m_entities.back());
                             break;
                         }
-                        case entity::Type::bug: m_entities.emplace_back(new entity::Bug); break;
-                        case entity::Type::frog: {
+                        case entity::Type::bug:
+                            m_entities.emplace_back(new entity::Bug);
+                            is_random_leftward = true;
+                            break;
+                        case entity::Type::frog:
                             m_entities.emplace_back(new entity::Frog);
                             is_random_leftward = true;
                             break;
-                        }
                         case entity::Type::grass_0:
                         case entity::Type::grass_1:
                         case entity::Type::grass_2:
@@ -535,46 +589,40 @@ namespace sheet {
                             switch (entity_type) {
                                 case entity::Type::grass_0_L_1x1:
                                 case entity::Type::grass_1_L_1x1:
-                                case entity::Type::grass_2_L_1x1: {
+                                case entity::Type::grass_2_L_1x1:
                                     added_offset.y = 15.0F;
                                     add_to_offset.y = -add_to_offset.x;
                                     break;
-                                }
                                 case entity::Type::grass_0_R_1x1:
                                 case entity::Type::grass_1_R_1x1:
-                                case entity::Type::grass_2_R_1x1: {
+                                case entity::Type::grass_2_R_1x1:
                                     added_offset.y = 2.0F;
-                                    add_to_offset.y = add_to_offset.x;
+                                    add_to_offset.y =  add_to_offset.x;
                                     break;
-                                }
                                 case entity::Type::grass_0_L_2x1_0:
                                 case entity::Type::grass_1_L_2x1_0:
-                                case entity::Type::grass_2_L_2x1_0: {
+                                case entity::Type::grass_2_L_2x1_0:
                                     added_offset.y = 15.0F;
                                     add_to_offset.y = -add_to_offset.x / 2.0F;
                                     break;
-                                }
                                 case entity::Type::grass_0_L_2x1_1:
                                 case entity::Type::grass_1_L_2x1_1:
-                                case entity::Type::grass_2_L_2x1_1: {
+                                case entity::Type::grass_2_L_2x1_1:
                                     added_offset.y = 7.0F;
                                     add_to_offset.y = -add_to_offset.x / 2.0F;
                                     break;
-                                }
                                 case entity::Type::grass_0_R_2x1_0:
                                 case entity::Type::grass_1_R_2x1_0:
-                                case entity::Type::grass_2_R_2x1_0: {
+                                case entity::Type::grass_2_R_2x1_0:
                                     added_offset.y = 2.0F;
                                     add_to_offset.y = add_to_offset.x / 2.0F;
                                     break;
-                                }
                                 case entity::Type::grass_0_R_2x1_1:
                                 case entity::Type::grass_1_R_2x1_1:
-                                case entity::Type::grass_2_R_2x1_1: {
+                                case entity::Type::grass_2_R_2x1_1:
                                     added_offset.y = 10.0F;
                                     add_to_offset.y = add_to_offset.x / 2.0F;
                                     break;
-                                }
                             }
                             for (U8 i_create = 0; i_create < num_created; ++i_create) {
                                 //m_entities.emplace_back(std::make_unique<entity::Grass>());
@@ -605,12 +653,55 @@ namespace sheet {
                             m_entities.emplace_back(new entity::Conduit);
                             m_entities.back()->transform(m_level_transform);
                             m_unlocked_entities.emplace_back(m_entities.back());
-
-                            //config_path = "res/entity/conduit.cfg";
+                            break;
+                        }
+                        case entity::Type::knight:
+                            m_entities.emplace_back(new entity::Knight);
+                            is_random_leftward = true;
+                            added_offset.y = -24.0F;
+                            break;
+                        case entity::Type::level_center: {
+                            m_entities.emplace_back(new entity::Flag);
+                            m_entities.back()->transform(m_level_transform);
+                            break;
+                        }
+                        case entity::Type::logic_and_LR:
+                        case entity::Type::logic_and_UD: {
+                            m_entities.emplace_back(new entity::LogicAnd);
+                            m_entities.back()->transform(m_level_transform);
+                            m_unlocked_entities.emplace_back(m_entities.back());
+                            break;
+                        }
+                        case entity::Type::logic_not_LR:
+                        case entity::Type::logic_not_UD: {
+                            m_entities.emplace_back(new entity::LogicNot);
+                            m_entities.back()->transform(m_level_transform);
+                            m_unlocked_entities.emplace_back(m_entities.back());
+                            break;
+                        }
+                        case entity::Type::logic_or_LR:
+                        case entity::Type::logic_or_UD: {
+                            m_entities.emplace_back(new entity::LogicOr);
+                            m_entities.back()->transform(m_level_transform);
+                            m_unlocked_entities.emplace_back(m_entities.back());
+                            break;
+                        }
+                        case entity::Type::mole: {
+                            m_entities.emplace_back(new entity::Mole);
+                            break;
+                        }
+                        case entity::Type::spawner_drop_rain: {
+                            m_entities.emplace_back(new entity::SpawnerDrop);
+                            m_entities.back()->transform(m_level_transform);
+                            //m_unlocked_entities.emplace_back(m_entities.back());
+                            break;
+                        }
+                        case entity::Type::spring_U: {
+                            m_entities.emplace_back(new entity::Spring);
+                            m_entities.back()->transform(m_level_transform);
                             break;
                         }
                         case entity::Type::track_trigger_UL:
-                        case entity::Type::track_trigger_UR:
                         case entity::Type::track_UD:
                         case entity::Type::track_LR:
                         case entity::Type::track_corner_UL:
@@ -635,64 +726,36 @@ namespace sheet {
                             m_unlocked_entities.emplace_back(m_entities.back());
                             break;
                         }
-                        case entity::Type::level_center: {
-                            m_entities.emplace_back(new entity::Flag);
-                            m_entities.back()->transform(m_level_transform);
-                            break;
-                        }
-                        case entity::Type::logic_and_LR:
-                        case entity::Type::logic_and_UD: {
-                            m_entities.emplace_back(new entity::LogicAnd);
-                            m_entities.back()->transform(m_level_transform);
-                            m_unlocked_entities.emplace_back(m_entities.back());
-                            break;
-                        }                        
-                        case entity::Type::logic_not_LR:
-                        case entity::Type::logic_not_UD: {
-                            m_entities.emplace_back(new entity::LogicNot);
-                            m_entities.back()->transform(m_level_transform);
-                            m_unlocked_entities.emplace_back(m_entities.back());
-                            break;
-                        }
-                        case entity::Type::logic_or_LR:
-                        case entity::Type::logic_or_UD: {
-                            m_entities.emplace_back(new entity::LogicOr);
-                            m_entities.back()->transform(m_level_transform);
-                            m_unlocked_entities.emplace_back(m_entities.back());
-                            break;
-                        }
-                        case entity::Type::mole: {
-                            m_entities.emplace_back(new entity::Mole);
-                            break;
-                        }
-                        case entity::Type::spring_U: {
-                            m_entities.emplace_back(new entity::Spring);
-                            m_entities.back()->transform(m_level_transform);
-                            break;
-                        }
                         case entity::Type::train_platform:
                         case entity::Type::train_saw: {
                             m_entities.emplace_back(new entity::Train);
                             //m_entities.back()->position() = tile_offset;
                             break;
                         }
-                        case entity::Type::trigger: {
+                        case entity::Type::trigger_lever_off:
+                        case entity::Type::trigger_lever_on:
+                        case entity::Type::trigger_lever_off_ccw:
+                        case entity::Type::trigger_lever_on_ccw: {
                             //cU8 entity_number = entity::number_in_type(entity_type);
                             //console::log("trigger number: ", (int)entity_number, "\n");
                             //console::log("trigger_", (int)entity_number, " = ", LevelConfig::trigger_path(entity_number), "\n");
 
-                            //m_entities.emplace_back(std::make_unique<entity::Lever>());
-                            m_entities.emplace_back(new entity::Lever);
+                            m_entities.emplace_back(new entity::TriggerLever);
                             m_entities.back()->transform(m_level_transform);
 
-                            config_path = "res/entity/trigger.cfg";
+                            //if (entity_type == entity::Type::trigger_lever_on or entity_type == entity::Type::trigger_lever_on_ccw) {
+                            m_entities.back()->next_state(state::Type::left);
+                            //} else {
+                            //    m_entities.back()->next_state(state::Type::dead);
+                            //}
+
+                            config_path = "res/entity/trigger_lever.cfg";
                             //entity_type = entity::Type::lever;
 
                             m_trigger_entities.emplace_back(m_entities.back());
                             break;
                         }
-
-                        case entity::Type::water_line:
+                        case entity::Type::water_line:                        
                         case entity::Type::water_line_L:
                         case entity::Type::water_line_R: {
                             num_created = num_water_entity_per_tile;
@@ -708,10 +771,8 @@ namespace sheet {
 
                                 //m_unlocked_entities.emplace_back(m_entities.back());
                             }
-
-
-                            //console::log("water entity objects size: ", m_water_entities.size(), "\n");
-                            config_path = "res/entity/water_line.cfg";
+                            //console::log("water entity objects size: ", m_water_entities.size(), "\n");                            
+                            config_path = type_str == "water_line_null" ? "res/entity/water_line_null.cfg" : "res/entity/water_line.cfg";
                             break;
                         }
                         default: {
@@ -740,8 +801,8 @@ namespace sheet {
 
                         // only keep L and R type at the very edge
                         entity::Type changed_entity_type = entity_type;
-                        if (entity_type == entity::Type::water_line_L and i_created > 0 or
-                            entity_type == entity::Type::water_line_R and i_created < num_created - 1) {
+                        if ((entity_type == entity::Type::water_line_L and i_created > 0) or
+                            (entity_type == entity::Type::water_line_R and i_created < num_created - 1)) {
                             changed_entity_type = entity::Type::water_line;
                         }
 
@@ -752,7 +813,7 @@ namespace sheet {
 
                         if (transform::is_level(m_entities.at(entity_i)->transform())) {
                             m_entities.at(entity_i)->start_offset({ tile_offset.x + added_offset.x,
-                                                                          tile_offset.y + added_offset.y });
+                                                                    tile_offset.y + added_offset.y });
                             //console::log("start offset: ", m_entities.at(entity_i)->start_offset().x, " ", m_entities.at(entity_i)->start_offset().y, "\n");
                         }
 
@@ -773,9 +834,9 @@ namespace sheet {
                             m_entities.at(entity_i)->start_position(m_entities.at(entity_i)->position());
                             //camera::add_transform(m_entities.back()->transform()->id);
 
-                            /*if (entity::is_water(entity_type)) {
-                                console::log("water start_position.y: ", m_entities.at(entity_i)->transform()->start_position.y, "\n");
-                            }*/
+                            //if (entity_type == entity::Type::bridge) {
+                            //    console::log("bridge start_position: ", m_entities.at(entity_i)->start_position().x, " ", m_entities.at(entity_i)->start_position().y, "\n");
+                            //}
                         }
 
                         added_offset += add_to_offset;
@@ -787,7 +848,8 @@ namespace sheet {
             //console::log(class_name(), "::load_level() collision grid coord: ", collision_grid_coord.x, " ", collision_grid_coord.y, "\n");
             if (std::find(grid_coords.begin(), grid_coords.end(), grid_coord) == grid_coords.end()) {
                 grid_coords.emplace_back(grid_coord);
-                //m_level_quad_trees.emplace_back(std::make_pair(grid_coord, new QuadTreeNode({ 0, 0, 256, 256 })));
+                //m_level_quad_trees.emplace_back(std::make_pair(grid_coord, new QuadTree({ 0, 0, 256, 256 })));
+                //collision::add_grid_coord(grid_coord);
             }
             if (grid_coord.x > highest_grid_coord.x) {
                 highest_grid_coord.x = grid_coord.x;
@@ -798,7 +860,7 @@ namespace sheet {
             if (std::find(m_grid_coords.begin(), m_grid_coords.end(), grid_coord) == m_grid_coords.end()) {
                 m_grid_coords.push_back(grid_coord);
                 console::log("m_grid_coords: ", m_grid_coords.size(), "\n");
-            }            
+            }           
         }
 
         m_visible_layers.insert(m_player.start_layer() - 1);
@@ -817,51 +879,25 @@ namespace sheet {
         //console::log("num bridge entities: ", m_bridge_entities.size(), "\n\n\n");
 
         
-        /*F32 closest_bridge_dist_L = 100000.0F;
-        I32 closest_bridge_L = -1;
-        for (I16 bridge_i = 0; bridge_i < m_bridge_entities.size(); ++bridge_i) {
-            for (auto& l : bridges_L) {
-                if (std::abs(m_bridge_entities.at(bridge_i)->start_position().x - m_bridge_entities.at(l)->start_position().x) < closest_bridge_dist_L) {
-                    closest_bridge_dist_L = std::abs(m_bridge_entities.at(bridge_i)->start_position().x - m_bridge_entities.at(l)->start_position().x);
-                    closest_bridge_L = bridge_i;
-                    console::log("closest bridge dist L: ", closest_bridge_dist_L, "\n");
-                }
-            }
-            if (closest_bridge_L != -1) {
-                m_bridge_entities.at(bridge_i)->add_child(m_bridge_entities.at(closest_bridge_L));
-            }            
-        }
-
-        F32 closest_bridge_dist_R = 100000.0F;
-        I32 closest_bridge_R = -1;
-        for (I16 bridge_i = m_bridge_entities.size() - 1; bridge_i >= 0; --bridge_i) {
-            for (auto& r : bridges_R) {
-                if (std::abs(m_bridge_entities.at(bridge_i)->start_position().x - m_bridge_entities.at(r)->start_position().x) < closest_bridge_dist_R) {
-                    closest_bridge_dist_R = std::abs(m_bridge_entities.at(bridge_i)->start_position().x - m_bridge_entities.at(r)->start_position().x);
-                    closest_bridge_R = bridge_i;
-
-                    console::log("closest bridge dist R: ", closest_bridge_dist_R, "\n");
-                }
-            }
-            if (closest_bridge_R != -1) {
-                m_bridge_entities.at(bridge_i)->add_child(m_bridge_entities.at(closest_bridge_R));
-            }
-        }*/
-
-
-        connect_water();
-        
-        std::random_device rd;
-        std::mt19937 gen(rd());
-        std::shuffle(m_water_entities.begin(), m_water_entities.end(), gen);
-
-        //for (auto& entity : m_entities)   check_entities_to_add_input_from(entity);
-
         for (auto& trigger_entity : m_trigger_entities) {
-            check_to_add_input_from(trigger_entity);
+            create_trail_from(trigger_entity);
         }
+
+        //for (auto& entity : m_unlocked_entities) {
+        //    if (entity and is_track(entity->type()))
+        //        console::log(to_string(entity->type()), " direction: ", entity->direction().x, " ", entity->direction().y, "\n");
+        //}
 
         connect_bridges(offset_between_bridges);
+
+        connect_water();
+
+        std::random_device rd;
+        std::mt19937 gen(rd());
+        std::shuffle(m_bridge_entities.begin(), m_bridge_entities.end(), gen);
+        std::shuffle(m_water_entities.begin(), m_water_entities.end(), gen);
+        
+        
 
 
         /*for (auto& entity : m_unlocked_entities) {
@@ -871,6 +907,6 @@ namespace sheet {
         //console::log("\n\nsheet::Game::load_level() start position: ", m_start_position.x, " ", m_start_position.y, " layer: ", (I32)m_player.start_layer(), "\n\n");
 
 
-        console::log(class_name(), "::load_level() farthest tile: ", m_num_level_tiles.x, " ", m_num_level_tiles.y, "\n");
+        console::log(class_name(), "::load_level() farthest tile: ", m_farthest_level_tile.x, " ", m_farthest_level_tile.y, "\n");
     }
 }

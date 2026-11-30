@@ -1,11 +1,11 @@
 module;
 #include <SFML/Graphics.hpp>
 
-export module line;
-import console;
-import transform;
-import types;
-import window;
+export module core.line;
+import core.console;
+import core.transform;
+import core.types;
+import core.window;
 import std;
 
 static U8 s_scale = 1;
@@ -299,14 +299,15 @@ export namespace line {
         if (!window or !is_valid(i) or s_lines.at(i)->is_hidden()/* or s_lines.at(i)->length < 1.0F*/) return;
 
         s_scale = window->scale();
+        s_screen_color = window->screen_color();
 
         cVec2F start = s_lines.at(i)->transformed_start() + s_lines.at(i)->offset();
         cVec2F end = s_lines.at(i)->transformed_end() + s_lines.at(i)->offset();
 
         if (start.x < 0.0F and end.x < 0.0F or
-            start.x > window->w() * 1.0F and end.x > window->w() * 1.0F or
+            start.x > window->view().w * 1.0F and end.x > window->view().w * 1.0F or
             start.y < 0.0F and end.y < 0.0F or
-            start.y > window->h() * 1.0F and end.y > window->h() * 1.0F) {
+            start.y > window->view().h * 1.0F and end.y > window->view().h * 1.0F) {
             return;
         }
 
@@ -329,7 +330,7 @@ export namespace line {
     void draw_aabb_in_layer(std::unique_ptr<Window>& window, cU8 layer) {
         for (size_t i = 0; i < s_lines.size(); ++i) {
             if (is_valid(i) and s_lines.at(i)->layer() == layer) {
-                if (s_lines.at(i)->is_aabb()) {
+                if (s_lines.at(i)->is_aabb() and !s_lines.at(i)->is_hidden()) {
                     draw(window, i);
                 }
             }

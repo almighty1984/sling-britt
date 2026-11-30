@@ -1,7 +1,7 @@
-export module level_config;
-import console;
-import music;
-import types;
+export module app.game.level_config;
+import core.console;
+import core.music;
+import core.types;
 import std;
 
 export class LevelConfig {

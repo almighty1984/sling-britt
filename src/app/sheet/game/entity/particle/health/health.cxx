@@ -1,4 +1,4 @@
-module entity.particle.health;
+module app.game.entity.particle.health;
 import app.config;
 
 namespace entity {
@@ -63,7 +63,7 @@ namespace entity {
         }
         if (is_to_play_sound) {
             sound_position("dead", { (position().x + 8.0F) / (app::config::extent().x / 2.0F),
-                                         (position().y + 8.0F) / (app::config::extent().y / 2.0F) });
+                                     (position().y + 8.0F) / (app::config::extent().y / 2.0F) });
             sound_play("dead");
         }
     }

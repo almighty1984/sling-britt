@@ -1,27 +1,18 @@
-module entity;
-import camera;
-import aabb;
-import console;
-import health;
-import sound;
-import sprite;
-import particle_system;
-import aabb.trait;
-import aabb.config;
-import anim.config;
-import transform;
-
-static inline std::map<std::filesystem::path, entity::Config> s_parsed_configs;
+module app.game.entity;
+import app.game.camera;
+import app.game.aabb;
+import core.console;
+import app.game.health;
+import core.sound;
+import core.sprite;
+import app.game.particle_spawn;
+import app.game.trait.aabb;
+import app.game.config.aabb;
+import app.game.config.anim;
+import core.transform;
 
 namespace entity {
-    I32 Object::aabb(aabb::cName name) {
-        for (auto& i : m_aabbs) {
-            if (aabb::name(i) == name) {
-                return i;
-            }
-        }
-        return -1;
-    }
+    
     //void Object::draw(std::unique_ptr<Window>& window) {
     //    sprite::draw(window, m_sprite);
     //}
@@ -66,15 +57,18 @@ namespace entity {
 
         const std::string text = oss.str();
         
-        //if (s_parsed_configs.count(path)) {
-        //    m_config = s_parsed_configs.at(path);
-        //    //console::log(class_name(), "::load_config() ", to_string(m_type), " already loaded\n");
-        //} else {
+        if (is_parsed_config(path)) {
+            m_config = get_parsed_config(path);
+            //console::log(class_name(), "::load_config() ", to_string(m_type), " already loaded\n");
+        } else {
             m_config = parse_config(text);
-            s_parsed_configs[path] = m_config;
-        //}
+            add_parsed_config(path, m_config);
+        }
         m_time_left_alive = m_config.time_to_be_alive();
         m_time_left_dead = m_config.time_to_be_dead();
+
+        m_strength = m_config.strength();
+        m_weight = m_config.weight();
 
         m_sounds = sound::parse_config(text);
 

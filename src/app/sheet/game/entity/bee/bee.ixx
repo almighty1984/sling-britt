@@ -1,11 +1,11 @@
-export module entity.bee;
-import aabb;
-import anim;
+export module app.game.entity.bee;
+import app.game.aabb;
+import app.game.anim;
 import app.config;
-import console;
-import entity;
-import particle_system;
-import random;
+import core.console;
+import app.game.entity;
+import app.game.particle_spawn;
+import core.random;
 
 export namespace entity {
     class Bee : public Object {

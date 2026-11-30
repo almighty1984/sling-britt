@@ -1,6 +1,6 @@
-module entity.particle.pebble;
+module app.game.entity.particle.pebble;
 import app.config;
-import particle_system;
+import app.game.particle_spawn;
 
 namespace entity {
     void ParticlePebble::collide_x(aabb::cInfo our, aabb::cInfo other) {
@@ -52,6 +52,8 @@ namespace entity {
             case Type::clip_R:
             case Type::clip_R_50:
             case Type::clip_ledge:
+            case Type::clip_ledge_L:
+            case Type::clip_ledge_R:
             case Type::clip_ledge_L_50:
             case Type::clip_ledge_R_50:
             case Type::clip_LR:
@@ -59,10 +61,12 @@ namespace entity {
             case Type::clip_RD: {
                 if ((our_velocity.x < 0.0F and (other_type == Type::clip_L or
                                                 other_type == Type::clip_L_50 or
+                                                other_type == Type::clip_ledge_L or
                                                 other_type == Type::clip_ledge_L_50))
                     or
                     (our_velocity.x > 0.0F and (other_type == Type::clip_R or
                                                 other_type == Type::clip_R_50 or
+                                                other_type == Type::clip_ledge_R or
                                                 other_type == Type::clip_ledge_R_50))
                     ) {
                     return;
@@ -73,7 +77,7 @@ namespace entity {
                 position_add_x(-overlap_x);
                 velocity_x(velocity().x * -0.75F);
 
-                if (std::abs(our_velocity.x) >= m_play_bounce_vel) {
+                if (std::abs(our_velocity.x) >= m_bounce_sound_min_velocity) {
                     is_to_play_bounce = true;
                 }
                 break;

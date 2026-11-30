@@ -1,6 +1,6 @@
-module entity.mole;
-import console;
-import aabb;
+module app.game.entity.mole;
+import core.console;
+import app.game.aabb;
 
 namespace entity {
     void Mole::collide_x(aabb::cInfo our, aabb::cInfo other) {

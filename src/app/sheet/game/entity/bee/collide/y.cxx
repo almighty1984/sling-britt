@@ -1,8 +1,8 @@
-module entity.bee;
+module app.game.entity.bee;
 import app.config;
-import console;
-import aabb;
-import particle_system;
+import core.console;
+import app.game.aabb;
+import app.game.particle_spawn;
 
 namespace entity {
     void Bee::collide_y(aabb::cInfo our, aabb::cInfo other) {

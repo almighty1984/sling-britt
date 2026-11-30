@@ -1,24 +1,24 @@
-export module particle_system;
-import console;
-import entity;
-import entity.particle;
-import entity.particle.brick;
-import entity.particle.bubble;
-import entity.particle.down_thrust;
-import entity.particle.health;
-import entity.particle.interact;
-import entity.particle.melee;
-import entity.particle.sense;
-import entity.particle.pebble;
-import entity.particle.rock;
-import entity.particle.drop;
-import sprite;
-import transform;
-import types;
-import window;
+export module app.game.particle_spawn;
+import core.console;
+import app.game.entity;
+import app.game.entity.particle;
+import app.game.entity.particle.brick;
+import app.game.entity.particle.bubble;
+import app.game.entity.particle.down_thrust;
+import app.game.entity.particle.health;
+import app.game.entity.particle.interact;
+import app.game.entity.particle.melee;
+import app.game.entity.particle.sense;
+import app.game.entity.particle.pebble;
+import app.game.entity.particle.rock;
+import app.game.entity.particle.drop;
+import core.sprite;
+import core.transform;
+import core.types;
+import core.window;
 import std;
 
-namespace particle {
+export namespace particle {
     struct Info {
         entity::Object* parent      = nullptr;
         particle::Type  type        = particle::Type::none;
@@ -59,17 +59,17 @@ export namespace particle {
         s_to_spawn.emplace_back(to_spawn);
     }
     void spawn(entity::Object* parent, particle::cType type, cVec2F position, cVec2F velocity, state::cType state = state::Type::none, bool is_leftward = false) {
-        spawn(Info{ .parent      = parent,
-                    .type        = type,
-                    .position    = position,
-                    .velocity    = velocity,
-                    .state       = state,
-                    .is_leftward = is_leftward });
+        spawn(cInfo{ .parent      = parent,
+                     .type        = type,
+                     .position    = position,
+                     .velocity    = velocity,
+                     .state       = state,
+                     .is_leftward = is_leftward });
     }
-    void spawn_fan(entity::Object* parent, cF32 start_angle, cF32 end_angle, cU8 num, particle::cType type, cVec2F position, cVec2F velocity, cF32 speed, state::cType state = state::Type::none) {
+    void spawn_fan(entity::Object* parent, cF32 start_angle, cF32 end_angle, cU8 num, particle::cType type, cVec2F position, cVec2F velocity, cVec2F speed, state::cType state = state::Type::none) {
         cF32 end_angle_adjusted = start_angle > end_angle ? (end_angle + 360.0F) : end_angle;        
-        cF32 end_radian = end_angle_adjusted * (PI / 180.0F);
-        cF32 start_radian = start_angle * (PI / 180.0F);
+        cF32 end_radian = end_angle_adjusted * (std::numbers::pi / 180.0F);
+        cF32 start_radian = start_angle * (std::numbers::pi / 180.0F);
         cF32 radian_range = end_radian - start_radian;
         cF32 radians_to_add = (radian_range / num);
         F32 radians = start_radian + radians_to_add / 2.0F;
@@ -81,6 +81,9 @@ export namespace particle {
                     .state    = state });
             radians += radians_to_add;
         }
+    }
+    void spawn_fan(entity::Object* parent, cF32 start_angle, cF32 end_angle, cU8 num, particle::cType type, cVec2F position, cVec2F velocity, cF32 speed, state::cType state = state::Type::none) {
+        spawn_fan(parent, start_angle, end_angle, num, type, position, velocity, Vec2F{ speed,speed }, state);
     }
 
     void splash_water(entity::Object* parent, cVec2F position, cVec2F velocity, cF32 speed) {
@@ -120,24 +123,26 @@ export namespace particle {
                   state::Type::idle);
     }
 
-    void update(cF32 dt) {
-        for (auto& i : s_particle_entities) {
-            if (i) i->update(dt);
-        }        
+    void update(cF32 dt) {        
+        std::for_each(/*std::execution::par_unseq, */s_particle_entities.begin(), s_particle_entities.end(),
+            [dt](auto& p) {
+                if (p) p->update(dt);
+            }
+        );
     }
-    void check_to_erase() {  
-        for (auto it = s_particle_entities.begin(); it != s_particle_entities.end(); ++it) {
+    void check_to_erase(cRectF edges) {
+        for (auto it = s_particle_entities.begin(); it != s_particle_entities.end();) {
             if (!*it) continue;
-
-            if ((*it)->is_to_erase()) {
-                /*if ((*it)->type() == entity::Type::particle_melee) {
-                    console::log("erase particle melee\n");
-                }*/
+            if ((*it)->is_to_erase() or 
+                (*it)->time_in_state() > 50 and
+                (
+                (*it)->position_on_level().x - 16.0F < edges.x or (*it)->position_on_level().x > edges.w or
+                (*it)->position_on_level().y > edges.h)
+                ) {
                 delete (*it);
                 it = s_particle_entities.erase(it);
-                if (it == s_particle_entities.end()) {
-                    break;
-                }
+            } else {
+                ++it;
             }
         }
     }
@@ -195,7 +200,7 @@ export namespace particle {
                     //console::log("spawn sense ", "res/entity/particle/sense_" + entity::to_string(to_spawn.parent->type()) + ".cfg", "\n");
                     s_particle_entities.emplace_back(new entity::ParticleSense);
                     s_particle_entities.back()->load_config("res/entity/particle/sense_" + entity::to_string(to_spawn.parent->type()) + ".cfg");
-                    s_particle_entities.back()->start_layer(NUM_VISIBLE_LAYERS - 1);
+                    s_particle_entities.back()->start_layer(NUM_VISIBLE_LAYERS - 1);                    
                     break;
                 }
                 case Type::rock: {
@@ -208,7 +213,20 @@ export namespace particle {
                         case Type::brick:       s_particle_entities.emplace_back(new entity::ParticleBrick);      break;
                         case Type::down_thrust: s_particle_entities.emplace_back(new entity::ParticleDownThrust); break;
                         case Type::drop_blood:
-                        case Type::drop_water:  s_particle_entities.emplace_back(new entity::ParticleDrop);       break;
+                        case Type::drop_hemolymph:
+                        case Type::drop_rain:
+                        case Type::drop_water: {
+                            entity::Type entity_type;
+                            switch (to_spawn.type) {
+                                case Type::drop_blood:     entity_type = entity::Type::particle_drop_blood;     break;
+                                case Type::drop_hemolymph: entity_type = entity::Type::particle_drop_hemolymph; break;
+                                case Type::drop_rain:      entity_type = entity::Type::particle_drop_rain;      break;
+                                case Type::drop_water:     entity_type = entity::Type::particle_drop_water;     break;
+                            }
+                            s_particle_entities.emplace_back(new entity::ParticleDrop);
+                            s_particle_entities.back()->type(entity_type);                            
+                            break;
+                        }
                         case Type::pebble:      s_particle_entities.emplace_back(new entity::ParticlePebble);     break;
                         default:                s_particle_entities.emplace_back(new entity::Particle);           break;                        
                     }
@@ -223,6 +241,7 @@ export namespace particle {
             if (s_particle_entities.back()->transform() != -1) {
                 transform::position(s_particle_entities.back()->transform(), position);
                 transform::velocity(s_particle_entities.back()->transform(), velocity);
+                transform::start_velocity(s_particle_entities.back()->transform(), velocity);
             }
 
             if (to_spawn.parent) {
@@ -237,9 +256,9 @@ export namespace particle {
             }
 
             s_particle_entities.back()->sprite_is_leftward(to_spawn.is_leftward);
-            s_particle_entities.back()->next_state(state);
+            s_particle_entities.back()->next_state(state);            
 
-            //s_particle_entities.back()->update();
+            //s_particle_entities.back()->update(1.0F);
         }
         s_to_spawn.clear();
     }    

@@ -1,8 +1,8 @@
-module sheet.edit;
-import console;
-import transform;
-import sprite;
-import types;
+module app.edit;
+import core.console;
+import core.transform;
+import core.sprite;
+import core.types;
 
 namespace sheet {
     cI32 Edit::grid_sprite_at_offset(cVec2F offset) {
@@ -47,7 +47,7 @@ namespace sheet {
         sprite::transform(grid_sprite, m_grid_transform);
         sprite::layer(grid_sprite, GRID_LAYER);
         sprite::is_hidden(grid_sprite, m_is_hidden_grid);
-        
+
         cI32 grid_map_sprite = sprite::make(m_grid_map_texture_path);
         m_grid_map_sprites.emplace_back(grid_map_sprite);
         //sprite::id(grid_map_sprite, grid_map_sprite);

@@ -1,5 +1,5 @@
-module entity.particle.rock;
-import particle_system;
+module app.game.entity.particle.rock;
+import app.game.particle_spawn;
 
 namespace entity {
     bool ParticleRock::hurt(Object* culprit) {

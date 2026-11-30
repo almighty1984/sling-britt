@@ -1,6 +1,7 @@
-export module entity.config;
-import entity;
-import types;
+export module app.game.config.entity;
+import core.console;
+import app.game.entity;
+import core.types;
 import std;
 
 export namespace entity {
@@ -22,6 +23,7 @@ export namespace entity {
                 ++value_start;
                 while (text.at(value_start) == '	' or text.at(value_start) == ' ') ++value_start;
                 config.time_to_be_alive(std::stoi(text.substr(value_start, end_line - value_start)));
+                //console::log(config.time_to_be_alive(), "\n");
             }
         }
         const size_t time_to_be_dead_label = text.find("time_to_be_dead", config_open);
@@ -32,6 +34,16 @@ export namespace entity {
                 ++value_start;
                 while (text.at(value_start) == '	' or text.at(value_start) == ' ') ++value_start;
                 config.time_to_be_dead(std::stoi(text.substr(value_start, end_line - value_start)));
+            }
+        }
+        const size_t time_to_remove_input_label = text.find("time_to_remove_input", config_open);
+        if (time_to_remove_input_label < config_close) {
+            const size_t end_line = text.find("\n", time_to_remove_input_label);
+            size_t value_start = text.find("=", time_to_remove_input_label);
+            if (value_start < end_line) {
+                ++value_start;
+                while (text.at(value_start) == '	' or text.at(value_start) == ' ') ++value_start;
+                config.time_to_remove_input(std::stoi(text.substr(value_start, end_line - value_start)));
             }
         }
         const size_t time_to_hurt_label = text.find("time_to_hurt", config_open);
@@ -103,6 +115,16 @@ export namespace entity {
                 ++value_start;
                 while (text.at(value_start) == '	' or text.at(value_start) == ' ') ++value_start;
                 config.weight(std::stof(text.substr(value_start, end_line - value_start)));
+            }
+        }
+        const size_t strength_label = text.find("strength", config_open);
+        if (strength_label < config_close) {
+            const size_t end_line = text.find("\n", strength_label);
+            size_t value_start = text.find("=", strength_label);
+            if (value_start < end_line) {
+                ++value_start;
+                while (text.at(value_start) == '	' or text.at(value_start) == ' ') ++value_start;
+                config.strength(std::stof(text.substr(value_start, end_line - value_start)));
             }
         }
         return config;

@@ -1,15 +1,15 @@
-export module entity.particle;
-import anim;
-import console;
-import entity;
-import aabb;
-import sprite;
+export module app.game.entity.particle;
+import app.game.anim;
+import core.console;
+import app.game.entity;
+import app.game.aabb;
+import core.sprite;
 
 export namespace entity {
     class Particle : public Object {
     protected:
         bool m_is_to_erase = false;
-        const F32 m_play_bounce_vel = 1.0F;
+        const F32 m_bounce_sound_min_velocity = 1.0F;
     public:
         bool is_to_erase() const { return m_is_to_erase; }
 
@@ -31,13 +31,10 @@ export namespace entity {
             //    console::log(class_name(), "::update() ", m_time_left_alive, " ", m_time_left_dead, "\n");
             //}
 
-            reduce_time_left(1);
-
-            velocity_add_y(acceleration().y);
-
-            state_update(dt);
-
-            if (m_time_left_alive > 0) {
+            if (m_time_left_alive == 0 and m_time_left_dead == 0) {
+                m_is_to_erase = true;
+            }
+            else if (m_time_left_alive > 0) {
                 //    if (m_time_left_alive != U16_MAX) {
                 //        //--m_time_left_alive;
                 //        if (m_time_left_alive == 0) {
@@ -47,6 +44,7 @@ export namespace entity {
                 //            }
                 //        }
                 //    }
+                set_anim("idle");
             } else if (m_time_left_dead > 0) {
                 //velocity({});
                 m_next_state = state::Type::dead;
@@ -58,16 +56,18 @@ export namespace entity {
                 //    }
                 //}
                 if (m_current_anim != anim("dead")) {
-                    m_current_anim = anim("dead");
+                    m_current_anim = anim("dead");                    
                     anim::source_x(anim("dead"), anim::first_frame(anim("dead")));
                 }
-            } else if (m_time_left_alive == 0 and m_time_left_dead == 0) {
-                m_is_to_erase = true;
             }
 
+            state_update(dt);
+
+            reduce_time_left(1);
             
-            
-            sprite_rect(anim::source(m_current_anim));
+            if (m_current_anim != -1) {
+                sprite_rect(anim::source(m_current_anim));
+            }
         }
     };
 }

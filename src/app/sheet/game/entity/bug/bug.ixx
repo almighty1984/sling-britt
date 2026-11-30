@@ -1,16 +1,16 @@
-export module entity.bug;
+export module app.game.entity.bug;
 import app.config;
-import anim;
-import console;
-import entity;
-import aabb;
-import health;
-import sound;
-import transform;
-import particle_system;
-import random;
-import sprite;
-import types;
+import app.game.anim;
+import core.console;
+import app.game.entity;
+import app.game.aabb;
+import app.game.health;
+import core.sound;
+import core.transform;
+import app.game.particle_spawn;
+import core.random;
+import core.sprite;
+import core.types;
 
 F32 added_degrees = 0.0F;
 
@@ -19,8 +19,7 @@ export namespace entity {
         //U8 m_time_left_turning = 0;
     public:
         Bug() {
-            m_state = m_next_state = m_start_state = state::Type::walk;
-            m_config.time_to_interact(15);
+            m_state = m_next_state = m_start_state = state::Type::walk;            
         }
         const char* class_name() override { return "entity::Bug"; }
         bool hurt(entity::Object* culprit) override {
@@ -47,12 +46,18 @@ export namespace entity {
             }*/
             //m_state = state::Type::upended;
             m_next_state = state::Type::hurt;
+            
+            bool is_to_play_bounce = false,
+                 is_to_play_hit    = false;
 
             switch (culprit->type()) {
                 case Type::brick:
                 case Type::bug: {
-                    //cF32 amount = std::abs(culprit->velocity().x * culprit->velocity().y) * 2.5F;
-                    health_amount_add(-16.0F);
+                    is_to_play_hit = std::abs(velocity().x) > std::abs(culprit->velocity().x);
+                    cF32 amount = -std::abs(velocity().x) * 4.0F;
+                    
+                    health_amount_add(amount > -4.0F ? -4.0F : amount);
+                    
 
                     m_next_state = health_amount() > 0.0F ? state::Type::hurt : state::Type::dead;
 
@@ -88,21 +93,16 @@ export namespace entity {
                 }
                 case Type::player: {
                     console::log("entity::Bug::hurt player vel y: ", culprit->velocity().y, "\n");
-                    sound_position("bounce", { position().x - app::config::extent().x / 2.0F,
-                                               position().y - app::config::extent().y / 2.0F });
-                    sound_play("bounce");
+                    is_to_play_bounce = true;
                     break;
                 }
                 default: {
                     health_amount_add(-2.0F);
-                    sound_position("hit", { position().x - app::config::extent().x / 2.0F,
-                                            position().y - app::config::extent().y / 2.0F });
-                    sound_play("hit");
+                    is_to_play_hit = true;
                     break;
                 }
-            }
+            }            
             sprite_is_leftward(!sprite_is_leftward());
-
             position_add(add_to_position);
 
             if (health_amount() <= 0.0F) {
@@ -113,6 +113,18 @@ export namespace entity {
                 m_time_left_until_next_state = 0;
                 m_next_state = state::Type::dead;
             }
+
+            if (is_to_play_hit) {
+                sound_position("hit", { position().x - app::config::extent().x / 2.0F,
+                                        position().y - app::config::extent().y / 2.0F });
+                sound_play("hit");
+            }
+            if (is_to_play_bounce) {
+                sound_position("bounce", { position().x - app::config::extent().x / 2.0F,
+                                           position().y - app::config::extent().y / 2.0F });
+                sound_play("bounce");
+            }
+
             return true;
         }
 
@@ -141,10 +153,10 @@ export namespace entity {
             if (m_state == state::Type::upended) {
                 //console::log("entity::Bug::update is_near_wall: ", m_is_near_wall_L, " ", m_is_near_wall_R, "\n");
             }
-            if (velocity().x <= 0.0F) {
+            if (velocity().x < 0.0F) {
                 m_is_near_wall_R = false;
             }
-            if (velocity().x >= 0.0F) {
+            if (velocity().x > 0.0F) {
                 m_is_near_wall_L = false;
             }
             //console::log("state: ", entity::to_string(m_state), " ", m_is_on_ground, "\n");

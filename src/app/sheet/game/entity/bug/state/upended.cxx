@@ -1,4 +1,4 @@
-module entity.bug;
+module app.game.entity.bug;
 
 namespace entity {
     void Bug::state_upended(cF32 dt) {

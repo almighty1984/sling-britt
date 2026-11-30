@@ -1,4 +1,4 @@
-module entity.player;
+module app.game.entity.player;
 
 namespace entity {
     void Player::state_wall_jump(cF32 dt) {
@@ -23,14 +23,15 @@ namespace entity {
         if (is_pressed(key_right)) {            
             direction_x(-1.0F);
         }
-        sprite_is_leftward(!m_is_near_wall_L);
+        //sprite_is_leftward(!m_is_near_wall_L);
         if (m_time_in_state >= m_time_to_wall_jump) {
             console::log(class_name(), "::state_wall_jump()\n");
             if (direction().x > 0.0F) {                
-                velocity_x(m_is_near_wall_L ? 1.0F : -1.5F);
+                velocity_x(sprite_is_leftward() ? -1.5F : 1.0F);
             } else {                
-                velocity_x(m_is_near_wall_L ? 1.5F : -1.0F);
+                velocity_x(sprite_is_leftward() ? -1.0F : 1.5F);
             }
+            m_near_object_L = m_near_object_R = nullptr;
             direction({});
             jump();
             unlock(key_jump);            

@@ -1,7 +1,7 @@
-export module aabb.config;
-import aabb;
-//import entity;
-import types;
+export module app.game.config.aabb;
+import app.game.aabb;
+//import app.game.entity;
+import core.types;
 import std;
 
 export namespace aabb {
@@ -54,7 +54,7 @@ export namespace aabb {
                                 }
                                 aabb_name_str = text.substr(name_start, name_end - name_start);
 
-                                aabb_name = aabb::string_to_name(aabb_name_str);
+                                aabb_name = aabb::to_name(aabb_name_str);
 
                                 //console::log("entity::Object::load_config(", path, ") aabb_name_str: ", aabb_name_str, "\n");
                             }
@@ -87,6 +87,8 @@ export namespace aabb {
                                                            start_offset.y + aabb_rect.y,
                                                            aabb_rect.w,
                                                            aabb_rect.h });
+
+                    aabb::start_rect(aabb_id, aabb_rect);
 
                     aabb::name(aabb_id, aabb_name);
                     //aabb::owner(aabb_id, owner);
@@ -141,7 +143,7 @@ export namespace aabb {
 
                                 //console::log("entity::Object::load_config(", path, ") aabb_name_str: ", aabb_name_str, "\n");
 
-                                aabb_name = aabb::string_to_name(aabb_name_str);
+                                aabb_name = aabb::to_name(aabb_name_str);
                             }
                         }
 

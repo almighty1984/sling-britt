@@ -1,6 +1,6 @@
-module entity.particle.melee;
-import particle_system;
-import anim;
+module app.game.entity.particle.melee;
+import app.game.particle_spawn;
+import app.game.anim;
 
 namespace entity {
     void ParticleMelee::collide_x(aabb::cInfo our, aabb::cInfo other) {
@@ -28,6 +28,8 @@ namespace entity {
         switch (other_type) {
             case Type::clip:
             case Type::clip_ledge:
+            case Type::clip_ledge_L:
+            case Type::clip_ledge_R:
             case Type::clip_ledge_L_50: 
             case Type::clip_ledge_R_50: {
                 aabb::is_active(our.id, false);
@@ -67,16 +69,24 @@ namespace entity {
                 break;
             }
             case Type::brick: {
+                //console::log(class_name(), "::collide_x() ", to_string(other_type), " before \n");
                 if (!aabb::is_active(our.id)) return;
+
+                console::log(class_name(), "::collide_x() ", to_string(other_type), "\n");
+
+                if (other_state == state::Type::carried and other.owner->parent() == m_parent) return;
+
                 /*for (auto& i : m_aabbs) {
                     aabb::is_active(i, false);
                 }*/
                 if (!sound_is_playing("block")) {
                     is_to_spawn_hit = true;                    
                 }
-                
+                hit_pos = other_UL;
+
                 aabb::is_active(our.id, false);
                 hurt(other.owner);
+                other.owner->hurt(this);
                 break;
             }
             case Type::bee:
@@ -88,13 +98,15 @@ namespace entity {
                 if (other_type == Type::mole and other_state == state::Type::idle) return;
                 //other.owner->velocity(other_velocity * 0.5F + our_velocity * 0.5F);
                 //other.owner->velocity_x(our_velocity.x * 0.0F);
-                aabb::is_active(our.id, false);
+                if (other_type != Type::bee) {
+                    aabb::is_active(our.id, false);
+                }
                 other.owner->hurt(this);
                 hurt(other.owner);
                 is_to_spawn_hit = true;
                 hit_pos = other.owner->position();
 
-                velocity({});
+                //velocity({});
                 break;
             }
             case Type::particle_health: {
@@ -122,7 +134,7 @@ namespace entity {
             }
             case Type::sling: {
                 if (m_parent->type() == Type::player) {
-                    if (m_parent->next_state() == state::Type::sling) return;
+                    if (m_parent->state() == state::Type::carry or m_parent->next_state() == state::Type::sling) return;
 
                     aabb::is_active(our.id, false);
                     

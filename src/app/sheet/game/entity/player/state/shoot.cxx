@@ -1,13 +1,13 @@
-module entity.player;
+module app.game.entity.player;
 import app.config;
-import camera;
-import sprite;
-import particle_system;
+import app.game.camera;
+import core.sprite;
+import app.game.particle_spawn;
 
-constexpr F32 RADIAN_UP_LEFTWARD = PI * 1.5F;
-constexpr F32 RADIAN_UP_RIGHTWARD  = -PI * 0.5F;
-constexpr F32 RADIAN_DOWN = PI * 0.5F;
-constexpr F32 RADIAN_LEFT = PI;
+constexpr F32 RADIAN_UP_LEFTWARD = std::numbers::pi * 1.5F;
+constexpr F32 RADIAN_UP_RIGHTWARD  = -std::numbers::pi * 0.5F;
+constexpr F32 RADIAN_DOWN = std::numbers::pi * 0.5F;
+constexpr F32 RADIAN_LEFT = std::numbers::pi;
 constexpr F32 RADIAN_RIGHT = 0.0F;
 
 namespace entity {
@@ -23,7 +23,7 @@ namespace entity {
             m_rotation_speed = 0.0F;
             m_config.rotation_speed_limit(0.1F);
             //m_config.rotation_acc = 0.005F;
-            m_config.rotation_acc(PI / 8.0F);
+            m_config.rotation_acc(std::numbers::pi / 8.0F);
             m_config.rotation_dec(0.01F);
 
             if (sprite_angle() != 0.0F) {
@@ -34,20 +34,20 @@ namespace entity {
 
             sprite::layer(m_sling_shot_bg_sprite, sprite_layer());
 
-            console::log("sprite_layer() ", (int)sprite_layer(), "\n");
-            //m_radians = sprite_is_leftward() ? PI : 0.0F;
+            //console::log("sprite_layer() ", (int)sprite_layer(), "\n");
+            //m_radians = sprite_is_leftward() ? std::numbers::pi : 0.0F;
 
-            for (auto& i : m_aabbs) {                
-                aabb::is_active(i, aabb::name(i) == aabb::Name::body);
+            for (auto& i : m_aabbs) {
+                aabb::is_active(i, aabb::name(i) == aabb::Name::body or aabb::name(i) == aabb::Name::bone);
             }
             
             m_time_left_skidding = 0;
         }
 
-        if (sum_velocity().x >= 0.0F or sum_velocity().x < -acceleration().x) {
+        if (sum_velocity().x > 0.0F or sum_velocity().x < -acceleration().x) {
             m_is_near_wall_L = false;
         }
-        if (sum_velocity().x <= 0.0F or sum_velocity().x > acceleration().x) {
+        if (sum_velocity().x < 0.0F or sum_velocity().x > acceleration().x) {
             m_is_near_wall_R = false;
         }
 
@@ -94,7 +94,9 @@ namespace entity {
 
 
         
-
+        if (m_current_anim == anim("jump_skid")) {
+            set_anim("jump");
+        }
 
         acceleration(start_acceleration());
         deceleration(start_deceleration());
@@ -123,7 +125,7 @@ namespace entity {
 
             if (velocity().x < -deceleration().x or velocity().x > deceleration().x) {
                 //sprite_is_leftward(velocity().x < 0.0F);
-                set_anim("walk");
+                set_anim("run");
             } else {
                 set_anim("idle");
             }
@@ -168,7 +170,7 @@ namespace entity {
             }
             if (!is_pressed(key_sprint)) {
                 sprite_is_leftward(true);
-            }            
+            }  
         }
         if (is_pressed(key_right) and !is_locked(key_right)) {
             if (velocity().x < max_velocity().x * (is_pressed(key_sprint) ? 1.2F : 1.0F)) {
@@ -199,13 +201,14 @@ namespace entity {
 
         F32 offset_from_left{}, offset_from_right{};
 
-        F32 radian_amount = PI / 8.0F;
+        F32 radian_amount = std::numbers::pi / 8.0F;
 
         direction_x(sprite_is_leftward() ? -1.0F : 1.0F);
 
         m_config.rotation_acc(0.02F);
         m_config.rotation_dec(0.01F);
-        m_config.rotation_speed_limit(is_pressed(key_sprint) ? 0.02F : 0.08F);
+        //m_config.rotation_speed_limit(is_pressed(key_sprint) ? 0.02F : 0.08F);
+        m_config.rotation_speed_limit(0.08F);
 
         if (is_pressed(key_up)) {
             if (!is_locked(key_up)) {
@@ -347,6 +350,8 @@ namespace entity {
 
         sprite::offset(m_target_sprite, shot_normal * 64.0F);
 
+        camera::focus_offset = sprite::offset(m_target_sprite);
+
 
         if (m_is_on_ground or m_is_hovering) {
             sprite::is_hidden(m_sling_shot_sprite, false);
@@ -383,7 +388,7 @@ namespace entity {
                                   .velocity = shot_velocity,
                                   .state = state::Type::idle });
 
-                //cF32 start_angle = m_radians * (180.0F / PI) - 45.0F;
+                //cF32 start_angle = m_radians * (180.0F / std::numbers::pi) - 45.0F;
                 //cF32 end_angle = start_angle + 90.0F;
                 //particle::spawn_fan(this, start_angle, end_angle, 6, particle::Type::rock, start_position, shot_velocity, 2.0F);
             }
@@ -392,7 +397,7 @@ namespace entity {
             unlock(key_melee);
         }
 
-        if (m_current_anim == anim("run") or m_current_anim == anim("walk")) {
+        if (m_current_anim == anim("sprint") or m_current_anim == anim("run")) {
             if (velocity().x < 0.0F) {
                 anim::speed(m_current_anim, velocity().x / -5.0F);
             } else {

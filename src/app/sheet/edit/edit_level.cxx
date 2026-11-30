@@ -1,8 +1,8 @@
-module sheet.edit;
-import console;
-import transform;
-import sprite;
-import types;
+module app.edit;
+import core.console;
+import core.transform;
+import core.sprite;
+import core.types;
 
 namespace sheet {
     void Edit::move_level(cVec2F amount) {

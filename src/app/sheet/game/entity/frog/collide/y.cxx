@@ -1,28 +1,28 @@
-module entity.frog;
+module app.game.entity.frog;
 import app.config;
-import aabb;
-import console;
-import particle_system;
+import app.game.aabb;
+import core.console;
+import app.game.particle_spawn;
 
 namespace entity {
     void Frog::collide_y(aabb::cInfo our, aabb::cInfo other) {
         if (!our.owner or !other.owner or is_dead()) return;
 
-        aabb::cName our_name = aabb::name(our.id);
+        cVec2F      our_UL     = aabb::UL(our.id);
+        cVec2F      our_DR     = aabb::DR(our.id);
+        cVec2F      our_center = aabb::center(our.id);
+        aabb::cName our_name   = aabb::name(our.id);
 
-        cVec2F our_UL = aabb::UL(our.id);
-        cVec2F our_DR = aabb::DR(our.id);
-        cVec2F our_center = aabb::center(our.id);
-        cVec2F other_UL = aabb::UL(other.id);
-        cVec2F other_DR = aabb::DR(other.id);
-        cVec2F other_center = aabb::center(other.id);
+        cVec2F      other_UL     = aabb::UL(other.id);
+        cVec2F      other_DR     = aabb::DR(other.id);
+        cVec2F      other_center = aabb::center(other.id);
+        cType       other_type   = other.owner->type();
+        aabb::cName other_name   = aabb::name(other.id);
 
-        if (velocity().y > 0.0F and our_DR.y - 4.0F - velocity().y > other_UL.y) {
-            return;
-        }
+        //if (velocity().y > 0.0F and our_DR.y - 4.0F - velocity().y > other_UL.y) {
+        //    return;
+        //}
 
-        cType other_type = other.owner->type();
-        aabb::cName   other_name = aabb::name(other.id);
 
         cF32 overlap_y = our_UL.y < other_UL.y ? our_DR.y - other_UL.y : -(other_DR.y - our_UL.y);
 
@@ -37,8 +37,29 @@ namespace entity {
         }
 
         switch (other_type) {
+            case Type::brick: {
+                if (other_DR.y - 2.0F <= our_UL.y) {
+                    add_input(other.owner);                    
+                }
+                else if (our_DR.y < other_UL.y + 2.0F) {
+
+                }
+                break;
+            }
+            case Type::bridge: {
+                if (our_name != aabb::Name::bone) return;
+                //if (our_velocity.y < 0.0F) return;                
+                position_add_y(-overlap_y);
+                velocity_y(0.0F);
+                move_velocity({});
+                m_is_on_ground = true;
+                m_is_on_slope = true;
+                break;
+            }
             case Type::clip:
             case Type::clip_ledge:
+            case Type::clip_ledge_L:
+            case Type::clip_ledge_R:
             case Type::clip_ledge_L_50: 
             case Type::clip_ledge_R_50: {
                 position_add_y(-overlap_y);
@@ -116,7 +137,7 @@ namespace entity {
                 break;
             }
             case Type::frog: {
-                if (our_DR.y <= other_UL.y) {
+                if (our_DR.y + 1.0F < other_UL.y) {
                     position_add_y(-overlap_y);
                     velocity_y(-4.0F);
 
@@ -127,7 +148,7 @@ namespace entity {
                     Vec2F other_center = Vec2F{ other_UL.x + (other_DR.x - other_UL.x) / 2.0F, other_UL.y + (other_DR.y - other_UL.y) / 2.0F };
 
                     particle::spawn(this, particle::Type::hit,
-                        { (our_center.x + other_center.x) / 2.0F, (our_center.y + other_center.y) / 2.0F }, {});
+                                    { (our_center.x + other_center.x) / 2.0F, (our_center.y + other_center.y) / 2.0F }, {});
                     //, sound("melee")
                 }
                 break;
@@ -194,16 +215,21 @@ namespace entity {
                     collide_x(our, other);
                     return;
                 }
-                if (our_UL.y <= other_UL.y) {
-                    position_add_y(-overlap_y);
-                    m_next_state = state::Type::dive;
-                    //other.owner->velocity_y(std::abs(our_velocity.y) * 0.5F + std::abs(other_velocity.y) * 0.5F);                        
-                    position_add_y(-8.0F);
-                    velocity_y(other_velocity.y * 1.2F);
-                    velocity_x(other_velocity.x * 0.5F);
-                    other.owner->velocity_y(other_velocity.y * -1.0F);
-                    other.owner->next_state(state::Type::swim);      
-                        
+                if (other_DR.y - 2.0F <= our_UL.y) {                    
+                    //add_input(other.owner);
+                    //add_inputs_from(other.owner);
+                }
+                else if (other_UL.y > our_DR.y - 2.0F) {
+                    //position_add_y(-overlap_y);
+                    if (m_state == state::Type::swim) {
+                        m_next_state = state::Type::dive;
+                        //other.owner->velocity_y(std::abs(our_velocity.y) * 0.5F + std::abs(other_velocity.y) * 0.5F);                        
+                        position_add_y(-8.0F);
+                        velocity_y(other_velocity.y * 1.2F);
+                        velocity_x(other_velocity.x * 0.5F);
+                        other.owner->velocity_y(other_velocity.y * -1.0F);
+                        other.owner->next_state(state::Type::swim);
+                    }
                     //cVec2F our_center = Vec2F{ our_UL.x + (our_DR.x - our_UL.x) / 2.0F,     our_UL.y + (our_DR.y - our_UL.y) / 2.0F };
                     cVec2F other_center = Vec2F{ other_UL.x + (other_DR.x - other_UL.x) / 2.0F, other_UL.y + (other_DR.y - other_UL.y) / 2.0F };
 

@@ -1,4 +1,4 @@
-module entity.particle.down_thrust;
+module app.game.entity.particle.down_thrust;
 
 namespace entity {
     void ParticleDownThrust::state_dead(cF32 dt) {

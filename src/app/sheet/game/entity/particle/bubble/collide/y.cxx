@@ -1,4 +1,4 @@
-module entity.particle.bubble;
+module app.game.entity.particle.bubble;
 
 namespace entity {
     void ParticleBubble::collide_y(aabb::cInfo our, aabb::cInfo other) {

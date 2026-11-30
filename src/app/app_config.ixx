@@ -1,6 +1,6 @@
 export module app.config;
-import console;
-import types;
+import core.console;
+import core.types;
 import std;
 
 namespace app::config {

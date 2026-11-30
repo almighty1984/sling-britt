@@ -1,5 +1,5 @@
-module entity.mole;
-import camera;
+module app.game.entity.mole;
+import app.game.camera;
 
 namespace entity {
     void Mole::state_shoot(cF32 dt) {

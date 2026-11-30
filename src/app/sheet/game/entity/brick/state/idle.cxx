@@ -1,4 +1,4 @@
-module entity.brick;
+module app.game.entity.brick;
 
 namespace entity {
     void Brick::state_idle(cF32 dt) {
@@ -12,14 +12,21 @@ namespace entity {
             m_parent = nullptr;
 
             sprite_is_hidden(false);
+            sprite_layer(m_start_layer);
+
             for (auto& i : m_aabbs) {
                 aabb::is_active(i, true);
             }
-            velocity({});
+            //velocity({});
+
+            console::log(class_name(), "::state_idle() velocity: ", velocity().x, " ", velocity().y, "\n");
+
             move_velocity({});
             acceleration(start_acceleration());
+            deceleration(start_deceleration());
             max_velocity(start_max_velocity());
         }
+
 
         /*if (move_velocity().x < 0.0F) {
             move_velocity_x(move_velocity().x + deceleration().x);
@@ -31,41 +38,50 @@ namespace entity {
 
         //move_velocity({});
 
+        
+        velocity_add_y(acceleration().y);
 
-        if (m_parent and m_parent->state() == state::Type::idle) {
+
+        if (m_parent and m_parent->type() == Type::brick and m_parent->state() == state::Type::idle) {
+
+            velocity_x(m_parent->velocity().x);
+            velocity_y(m_parent->velocity().y);
             //console::log("inputs: ", m_inputs.size(), "\n");
 
             //if (position().y + 16.0F < m_parent->position().y + 2.0F) {
                 //move_velocity({});
-            velocity_x(m_parent->velocity().x);
-            velocity_y(m_parent->velocity().y);
+            
             //deceleration({ 0.0F, 0.0F });
         //}
-            if (position().y + 16.0F > m_parent->position().y + 2.0F or
-                position().y + 16.0F < m_parent->position().y - 2.0F) {
+            if (position().y + 16.0F > m_parent->position().y + 1.0F or
+                position().y + 16.0F < m_parent->position().y - 1.0F or
+                position().x > m_parent->position().x + 16.0F or
+                position().x + 16.0F < m_parent->position().x) {
                 console::log(class_name(), "::state_idle() parent: null\n");
                 m_parent = nullptr;
                 m_is_on_ground = false;
                 //deceleration(start_deceleration());
                 //m_inputs.clear();
             }
-            //if (velocity().y > acceleration().y) {
-                //m_is_on_ground = false;
-            //}
         }
 
 
         //console::log(class_name(), "::state_idle() num inputs: ", m_inputs.size(), "\n");
-
+                
         // Inputs are objects stacked on top
+        //Object* lowest_input = nullptr;
         //for (auto it = m_inputs.begin(); it != m_inputs.end(); ++it) {
         //    if (!*it) continue;
-
+        //    //if (!lowest_input or (*it and (*it)->position_on_level().y > lowest_input->position_on_level().y)) {
+        //    //    lowest_input = *it;
+        //    //}
+        //
         //    if ((*it)->position().y + 16.0F < position().y - 2.0F or
         //        (*it)->position().y + 16.0F > position().y + 2.0F or
-        //        (*it)->position().x >= position().x + 16.0F or
-        //        (*it)->position().x + 16.0F <= position().x
+        //        (*it)->position().x > position().x + 16.0F or
+        //        (*it)->position().x + 16.0F < position().x
         //        ) {
+        //
         //        //console::log(class_name(), "::state_idle() brick erase input\n");
         //        it = m_inputs.erase(it);
         //        if (it == m_inputs.end()) {
@@ -73,34 +89,49 @@ namespace entity {
         //        }
         //    }
         //}
+        //if (lowest_input) {
+        //    velocity(lowest_input->velocity());
+        //}
         /*if (m_is_on_ground) {
             deceleration_x(0.2F);
         }*/
 
+        //for (auto& i : m_inputs) {
+        //    if (!lowest_input or (i and i->position_on_level().y > lowest_input->position_on_level().y)) {
+        //        lowest_input = i;
+        //    }
+        //}
+       
+        m_force.y = m_weight;
+        //if (!m_inputs.empty()) {
+        //    console::log(class_name(), "::state_idle() inputs: ", m_inputs.size(), "\n");
+        //}
+        for (auto& i : m_inputs) {
+            if (i) {
+                m_force.y += i->weight();
+            }
+        }
 
         ++m_time_in_state;
         //deceleration_x(0.2F);
+
+        deceleration({});
         if (m_is_on_ground) {
-            //if (m_time_in_state > 2) {
-                //m_time_in_state = 0;
-            force_y((m_inputs.size() + 1.0F) * 1.0F);
+            
+            deceleration_x(m_force.y / 10.0F);
 
-            //deceleration_x(force().y);
-
-            //console::log("force y: ", force().y, "\n");
-            //if (velocity().y > acceleration().y) {
-            //m_inputs.clear();
-            //}
-
-            //velocity_x(velocity().x * (1.0F - force().y));
-        //}
-        //if (num_inputs() == 0) {            
-            //deceleration(start_deceleration());
-        //}
+            if (m_parent) {
+                if (m_original_parent_position_on_level != Vec2F{} and
+                    m_parent->position_on_level().x - m_original_parent_position_on_level.x != 0.0F) {
+                    cF32 diff_x = m_parent->position_on_level().x - m_original_parent_position_on_level.x;
+                    //console::log("diff: ", diff_x, "\n");
+                    velocity_add_x(diff_x / 8.0F);
+                }
+            }
         }
-        if (m_time_in_state > 2) {
-            m_time_in_state = 0;
-            m_inputs.clear();
-        }
+        m_original_parent_position_on_level = {};
+        
+        //console::log(class_name(), "::state_idle() dec: ", deceleration().x, "\n");
+
     }
 }

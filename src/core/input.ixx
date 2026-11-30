@@ -1,7 +1,7 @@
-export module input;
-import console;
-import types;
-import window;
+export module core.input;
+import core.console;
+import core.types;
+import core.window;
 import std;
 
 struct Listener {

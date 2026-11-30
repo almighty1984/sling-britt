@@ -1,27 +1,21 @@
-module;
-#include <vector>
-#include <sstream>
-
-export module transform;
-import console;
-import types;
+export module core.transform;
+import core.console;
+import core.types;
+import std;
 
 struct Transform {
     I32   id = -1;
     Vec2F position           = {   0.0F, 0.0F },
           start_position     = {   0.0F, 0.0F },
           velocity           = {   0.0F, 0.0F },
-          move_velocity      = {   0.0F, 0.0F },
+          start_velocity     = {   0.0F, 0.0F },
+          move_velocity      = {   0.0F, 0.0F },          
           acceleration       = {   0.0F, 0.0F },
           start_acceleration = {   0.0F, 0.0F },
           deceleration       = {   0.0F, 0.0F },
           start_deceleration = {   0.0F, 0.0F },
           max_velocity       = { 100.0F, 100.0F },
           start_max_velocity = { 100.0F, 100.0F };
-
-
-    Vec2F direction = { 0.0F, 0.0F };
-
     void update() {
         //move_velocity = decelerate(move_velocity, deceleration);
         if (move_velocity != Vec2F(0.0F, 0.0F)) {
@@ -36,26 +30,26 @@ struct Transform {
 private:
     Vec2F clamp(Vec2F v, Vec2F limit) {
         if (limit == Vec2F{ 0.0F, 0.0F }) return v;
-        if (v.x < -limit.x) {
+        if (v.x < 0.0F and v.x < -limit.x) {
             v.x = -limit.x;
             //v.x += acceleration.x;                
             /*if (v.x > -limit.x) {
                 v.x = -limit.x;
             }*/
-        } else if (v.x > limit.x) {
+        } else if (v.x > 0.0F and v.x > limit.x) {
             v.x = limit.x;
             //v.x -= acceleration.x;                
             /*if (v.x < limit.x) {
                 v.x = limit.x;
             }*/
         }
-        if (v.y < -limit.y) {
+        if (v.y < 0.0F and v.y < -limit.y) {
             v.y = -limit.y;
             //v.y += acceleration.y;                
             /*if (v.y > -limit.y) {
                 v.y = -limit.y;
             }*/
-        } else if (v.y > limit.y) {
+        } else if (v.y > 0.0F and v.y > limit.y) {
             v.y = limit.y;
             //v.y -= acceleration.y;                
             /*if (v.y < limit.y) {
@@ -95,7 +89,7 @@ export namespace transform {
     size_t  size()        { return s_transforms.size(); }
     size_t  unused_size() { return s_unused.size(); }
 
-    // FIXME: this doesn't work
+    // FIXME: doesn't work
     void remove_unused() {        
         console::log("transforms: ", s_transforms.size(), " unused: ", s_unused.size(), "\n");
 
@@ -150,6 +144,7 @@ export namespace transform {
     Vec2F position(cI32 i)           { return is_valid(i) ? s_transforms.at(i)->position                                     : Vec2F{}; }    
     Vec2F start_position(cI32 i)     { return is_valid(i) ? s_transforms.at(i)->start_position                               : Vec2F{}; }
     Vec2F velocity(cI32 i)           { return is_valid(i) ? s_transforms.at(i)->velocity                                     : Vec2F{}; }
+    Vec2F start_velocity(cI32 i)     { return is_valid(i) ? s_transforms.at(i)->start_velocity                               : Vec2F{}; }
     Vec2F move_velocity(cI32 i)      { return is_valid(i) ? s_transforms.at(i)->move_velocity                                : Vec2F{}; }
     Vec2F sum_velocity(cI32 i)       { return is_valid(i) ? s_transforms.at(i)->velocity + s_transforms.at(i)->move_velocity : Vec2F{}; }
     Vec2F acceleration(cI32 i)       { return is_valid(i) ? s_transforms.at(i)->acceleration                                 : Vec2F{}; }
@@ -157,8 +152,7 @@ export namespace transform {
     Vec2F deceleration(cI32 i)       { return is_valid(i) ? s_transforms.at(i)->deceleration                                 : Vec2F{}; }
     Vec2F start_deceleration(cI32 i) { return is_valid(i) ? s_transforms.at(i)->start_deceleration                           : Vec2F{}; }
     Vec2F max_velocity(cI32 i)       { return is_valid(i) ? s_transforms.at(i)->max_velocity                                 : Vec2F{}; }
-    Vec2F start_max_velocity(cI32 i) { return is_valid(i) ? s_transforms.at(i)->start_max_velocity                           : Vec2F{}; }
-    Vec2F direction(cI32 i)          { return is_valid(i) ? s_transforms.at(i)->direction                                    : Vec2F{}; }
+    Vec2F start_max_velocity(cI32 i) { return is_valid(i) ? s_transforms.at(i)->start_max_velocity                           : Vec2F{}; }    
 
     void position(cI32 i, cVec2F p)           { if (is_valid(i)) s_transforms.at(i)->position             = p; }
     void position_x(cI32 i, cF32 x)           { if (is_valid(i)) s_transforms.at(i)->position.x           = x; }    
@@ -167,7 +161,12 @@ export namespace transform {
     void position_add_x(cI32 i, cF32 x)       { if (is_valid(i)) s_transforms.at(i)->position.x          += x; }
     void position_add_y(cI32 i, cF32 y)       { if (is_valid(i)) s_transforms.at(i)->position.y          += y; }
     void start_position(cI32 i, cVec2F p)     { if (is_valid(i)) s_transforms.at(i)->start_position       = p; }
+    void start_position_x(cI32 i, cF32 x)     { if (is_valid(i)) s_transforms.at(i)->start_position.x     = x; }
+    void start_position_y(cI32 i, cF32 y)     { if (is_valid(i)) s_transforms.at(i)->start_position.y     = y; }
     void velocity(cI32 i, cVec2F v)           { if (is_valid(i)) s_transforms.at(i)->velocity             = v; }
+    void start_velocity(cI32 i, cVec2F v)     { if (is_valid(i)) s_transforms.at(i)->start_velocity       = v; }
+    void start_velocity_x(cI32 i, cF32 x)     { if (is_valid(i)) s_transforms.at(i)->start_velocity.x     = x; }
+    void start_velocity_y(cI32 i, cF32 y)     { if (is_valid(i)) s_transforms.at(i)->start_velocity.y     = y; }
     void velocity_x(cI32 i, cF32 x)           { if (is_valid(i)) s_transforms.at(i)->velocity.x           = x; }
     void velocity_y(cI32 i, cF32 y)           { if (is_valid(i)) s_transforms.at(i)->velocity.y           = y; }
     void velocity_add(cI32 i, cVec2F v)       { if (is_valid(i)) s_transforms.at(i)->velocity            += v; }
@@ -197,10 +196,6 @@ export namespace transform {
     void start_max_velocity(cI32 i, cVec2F v) { if (is_valid(i)) s_transforms.at(i)->start_max_velocity   = v; }
     void start_max_velocity_x(cI32 i, cF32 x) { if (is_valid(i)) s_transforms.at(i)->start_max_velocity.x = x; }
     void start_max_velocity_y(cI32 i, cF32 y) { if (is_valid(i)) s_transforms.at(i)->start_max_velocity.y = y; }
-
-    void direction(cI32 i, cVec2F d)          { if (is_valid(i)) s_transforms.at(i)->direction            = d; }
-    void direction_x(cI32 i, cF32 x)          { if (is_valid(i)) s_transforms.at(i)->direction.x          = x; }
-    void direction_y(cI32 i, cF32 y)          { if (is_valid(i)) s_transforms.at(i)->direction.y          = y; }
 
     bool erase(const size_t i) {
         if (!is_valid(i)) {

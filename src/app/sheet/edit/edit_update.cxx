@@ -1,9 +1,9 @@
-module sheet.edit;
-import console;
-import input;
-import sprite;
-import transform;
-import types;
+module app.edit;
+import core.console;
+import core.input;
+import core.sprite;
+import core.transform;
+import core.types;
 
 namespace sheet {
     void Edit::update(cF32 ts) {
@@ -36,7 +36,7 @@ namespace sheet {
 
             m_start_info = { .type   = start::Type::center,
                              .number = 0 };
-            m_transition_to = Type::game;
+            m_to = Type::game;
             return;
         }
 
@@ -288,8 +288,8 @@ namespace sheet {
             }
         }
         else {
-            transform::position(m_menu_up_lists[menu::Label::open].transform, { 0.0F, m_menu_up_lists[menu::Label::open].bg_h * -1.0F});
-            transform::position(m_menu_up_lists[menu::Label::import].transform, { 0.0F, m_menu_up_lists[menu::Label::import].bg_h * -1.0F });
+            m_menu_up_lists[menu::Label::open].position({ 0.0F, m_menu_up_lists[menu::Label::open].bg_h() * -1.0F });
+            m_menu_up_lists[menu::Label::import].position({ 0.0F, m_menu_up_lists[menu::Label::import].bg_h() * -1.0F });
             for (auto& i : m_mouse_sprites) {
                 sprite::is_hidden(i, false);
             }

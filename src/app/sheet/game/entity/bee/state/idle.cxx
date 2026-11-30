@@ -1,5 +1,5 @@
-module entity.bee;
-import random;
+module app.game.entity.bee;
+import core.random;
 
 namespace entity {
     void Bee::state_idle(cF32 dt) {        
@@ -12,7 +12,7 @@ namespace entity {
             }
 
             //m_time_to_be_in_state = 60 + random::number(0, 20);
-            m_time_left_until_next_state = 60 + random::number(0, 20);
+            //m_time_left_until_next_state = 60 + random::number(0, 20);
             //console::log(class_name(), "::state_idle() time to be in state: ", m_time_to_be_in_state, "\n");
             for (auto& i : m_aabbs) {
                 aabb::is_active(i, true);
@@ -34,7 +34,7 @@ namespace entity {
             
             acceleration(acc);
 
-            max_velocity({ 1.0F, 1.0F });
+            max_velocity({ 2.0F, 2.0F });
             sound_pitch("idle", m_idle_pitch);
         }
                 
@@ -80,19 +80,22 @@ namespace entity {
         //console::log(position_on_level().x, " ", position_on_level().y, " ", start_position_on_level().x, " ", start_position_on_level().y, "\n");
 
         //console::log("acc: ", acceleration().x, " ", acceleration().y, "\n");
-        
+
         sprite_is_leftward(velocity().x < 0.0F);
 
         /*F32 radians = std::atan2(velocity().y, velocity().x);
-        if (radians < 0.0F) radians += PI * 2.0F;
-        cF32 degrees = radians * 180.0F / PI;
+        if (radians < 0.0F) radians += std::numbers::pi * 2.0F;
+        cF32 degrees = radians * (180.0F / std::numbers::pi);
         sprite_angle(degrees + 0.0F);
         sprite_is_upended(velocity().x < 0.0F);*/
 
         //return;
 
+        //velocity({});
         if (m_time_left_to_react > 0) {
+            console::log(class_name(), "::state_idle() time left to react: ", m_time_left_to_react, "\n");
             --m_time_left_to_react;
+            velocity(velocity() * 0.9F);
             if (m_time_left_to_react == 0) {
                 m_next_state = state::Type::charge;
             }

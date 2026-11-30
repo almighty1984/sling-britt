@@ -1,8 +1,8 @@
-export module plane;
-import console;
-import sprite;
-import transform;
-import types;
+export module app.game.multiplane;
+import core.console;
+import core.sprite;
+import core.transform;
+import core.types;
 import std;
 
 export class Multiplane {
@@ -11,15 +11,15 @@ export class Multiplane {
 
     std::map<I32, I32> m_transforms_map;
 
-    U8 m_num_layers  = 0,
+    U8 m_num_layers   = 0,
         m_num_rows    = 0,
         m_num_columns = 0;
 public:
     Multiplane() : m_sprites(),
-                    m_transforms_map(),
-                    m_scroll_amount(),                   
-                    m_num_layers(0),
-                    m_num_columns(0) {            
+                   m_transforms_map(),
+                   m_scroll_amount(),                   
+                   m_num_layers(0),
+                   m_num_columns(0) {            
     }                    
     ~Multiplane() {
         console::log("Multiplane::~Multiplane()\n");
@@ -37,10 +37,10 @@ public:
         m_sprites.clear();
         m_scroll_amount.clear();
     }
-    std::vector<I32> get_sprites() const { return m_sprites; }
+    std::vector<I32> sprites() const { return m_sprites; }
     //std::vector<I32> const get_transforms() { return m_transforms; }
 
-    void set_velocity(cVec2F v) {
+    void velocity(cVec2F v) {
         if (m_transforms_map.empty()) return;
 
         for (U8 layer = 0; layer < m_num_layers; layer += 1) {

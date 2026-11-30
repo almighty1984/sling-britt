@@ -1,17 +1,16 @@
-module entity.player;
-import aabb;
-import camera;
-import console;
-import health;
-import particle_system;
-import input;
+module app.game.entity.player;
+import app.game.aabb;
+import app.game.camera;
+import core.console;
+import app.game.health;
+import app.game.particle_spawn;
+import core.input;
 
 namespace entity {
     void Player::state_wall_slide(cF32 dt) {
         if (m_is_first_state_update) {
             m_is_first_state_update = false;
             m_time_in_state = 0;
-
 
             if (sound_is_playing("hover")) {
                 sound_stop("hover");
@@ -27,16 +26,12 @@ namespace entity {
 
             m_water_line_y = 0.0F;            
             if (sprite_angle() != 0.0F) {
-                sprite_is_leftward(velocity().x < 0.0F);
+                //sprite_is_leftward(velocity().x < 0.0F);
                 sprite_is_upended(false);
                 sprite_angle(0.0F);
             }
-            for (auto& i : m_aabbs) {
-                if (aabb::name(i) == aabb::Name::body) {
-                    aabb::is_active(i, true);
-                } else {
-                    aabb::is_active(i, false);
-                }
+            for (auto& i : m_aabbs) {                
+                aabb::is_active(i, aabb::name(i) == aabb::Name::body);
             }
             max_velocity(m_ground_max_velocity);
 
@@ -88,9 +83,6 @@ namespace entity {
                               .is_leftward = sprite_is_leftward()});
         }
         
-
-        sprite_is_leftward(!m_is_near_wall_L);
-
 
         if ((m_is_near_wall_L and !is_pressed(key_left)) or (m_is_near_wall_R and !is_pressed(key_right)) or
             m_is_on_ground or m_is_on_slope or velocity().x < -acceleration().x * 2.0F or velocity().x > acceleration().x * 2.0F) {

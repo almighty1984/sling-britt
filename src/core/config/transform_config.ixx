@@ -1,10 +1,10 @@
 module;
 #include <string>
 
-export module transform.config;
-import transform;
-import transform.trait;
-import types;
+export module core.config.transform;
+import core.transform;
+import core.trait.transform;
+import core.types;
 
 export bool transform::parse_config(const std::string& text, Trait* owner) {
     const size_t transform_label = text.find("Transform", 0);

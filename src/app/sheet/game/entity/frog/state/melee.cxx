@@ -1,4 +1,4 @@
-module entity.frog;
+module app.game.entity.frog;
 
 namespace entity {
     void Frog::state_melee(cF32 dt) {
@@ -17,13 +17,13 @@ namespace entity {
         sprite_is_leftward(m_sensed_offset.x < 0.0F);
 
 
-        m_tounge_start = position() + Vec2F{ 6.0F + (sprite_is_leftward() ? 0.0F : 8.0F), 10.0F};
+        m_tounge_start = position() + Vec2F{ 6.0F + (sprite_is_leftward() ? 0.0F : 8.0F), 8.0F};
         m_tounge_end = m_tounge_start + m_sensed_offset;
         //console::log("tounge start: ", m_tounge_start.x, " ", m_tounge_start.y, "\n");
         //console::log("tounge end: ", m_tounge_end.x, " ", m_tounge_end.y, "\n");
 
         line::size(m_tounge_line, 2);
-        line::max_length(m_tounge_line, 48.0F - anim::source(m_current_anim).x / 16.0F);
+        line::max_length(m_tounge_line, 48.0F - anim::source(m_current_anim).x / 8.0F);
 
         if (line::max_length(m_tounge_line) < 16.0F) {
             line::max_length(m_tounge_line, 16.0F);
@@ -42,6 +42,13 @@ namespace entity {
 
         if (m_is_first_state_update) {
             m_is_first_state_update = false;
+
+
+            particle::spawn(this,
+                particle::Type::target,
+                m_tounge_end - Vec2F{8.0F,8.0F},
+                {});
+
             reset_anim("melee");
 
             sound_position("melee", { position().x - app::config::extent().x / 2.0F,
@@ -49,8 +56,8 @@ namespace entity {
             sound_play("melee");
             
             //cVec2F tounge_vector = (m_tounge_end - m_tounge_start;
-            cVec2F tounge_vector = (line::end(m_tounge_line) - Vec2F{ 4.0F, 4.0F }) - line::start(m_tounge_line);
-            cF32 tounge_length = line::length(tounge_vector);
+            cVec2F tounge_vector = line::end(m_tounge_line) - line::start(m_tounge_line);
+            cF32   tounge_length = line::length(tounge_vector);
 
             //console::log(class_name(), "::state_melee() tounge vector: ", tounge_vector.x, " ", tounge_vector.y, "\n");
             console::log(class_name(), "::state_melee() tounge length: ", tounge_length, "\n");
@@ -62,13 +69,12 @@ namespace entity {
 
             particle::spawn({ .parent = this,
                               .type = particle::Type::melee,
-                              .position = m_tounge_start,
+                              .position = m_tounge_start - Vec2F{ 4.0F, 4.0F },
                               .velocity = melee_velocity });
         }
 
 
-        if (anim::is_last_frame(m_current_anim)) {
-            //console::log("is last frame: ", anim()->is_last_frame(), "\n");                
+        if (anim::is_last_frame(m_current_anim)) {          
             //line::is_hidden(m_tounge_line, true);
             m_next_state = state::Type::jump;
         }

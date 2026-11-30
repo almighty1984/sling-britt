@@ -5,9 +5,9 @@ module;
 #include <vector>
 #include <memory>
 
-export module sound;
-import console;
-import types;
+export module core.sound;
+import core.console;
+import core.types;
 
 std::unordered_map<std::filesystem::path, std::unique_ptr<sf::SoundBuffer>> s_sound_buffers;
 
@@ -52,7 +52,8 @@ public:
     void stop()  { if (m_sound) m_sound->stop();  } bool is_stopped() const { return m_sound->getStatus() == sf::SoundSource::Status::Stopped; }
     void pause() { if (m_sound) m_sound->pause(); } bool is_paused()  const { return m_sound->getStatus() == sf::SoundSource::Status::Paused; }
     
-    F32 pitch() const { return m_sound ? m_sound->getPitch() : 0.0F; } void pitch(cF32 p) { if (m_sound) m_sound->setPitch(p); }
+    F32 pitch()  const { return m_sound ? m_sound->getPitch()  : 0.0F; } void pitch(cF32 p)  { if (m_sound) m_sound->setPitch(p);  }
+    F32 volume() const { return m_sound ? m_sound->getVolume() : 0.0F; } void volume(cF32 v) { if (m_sound) m_sound->setVolume(v); }
 };
 
 std::vector<Sound*> s_sounds;
@@ -91,6 +92,8 @@ export namespace sound {
     bool is_paused(cI32 i)          { return is_valid(i) and s_sounds.at(i)->is_paused();  }
     F32  pitch(cI32 i)              { return is_valid(i) ? s_sounds.at(i)->pitch() : 0.0F; }    
     void pitch(cI32 i, cF32 v)      { if (is_valid(i))  s_sounds.at(i)->pitch(v); }
+    F32  volume(cI32 i)             { return is_valid(i) ? s_sounds.at(i)->volume() : 0.0F; }    
+    void volume(cI32 i, cF32 v)     { if (is_valid(i))  s_sounds.at(i)->volume(v);  }
     void position(cI32 i, cVec2F p) { if (is_valid(i)) s_sounds.at(i)->position(p); }
     bool erase(cI32 i) {
         if (!is_valid(i)) {

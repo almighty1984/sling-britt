@@ -1,22 +1,23 @@
-export module entity.player;
+export module app.game.entity.player;
 import app.config;
-import anim;
-import aabb;
-import console;
-import health;
-import input.trait;
-import random;
-import sound;
-import sprite;
-import entity;
-import types;
+import app.game.anim;
+import app.game.aabb;
+import core.console;
+import app.game.health;
+import core.trait.input;
+import core.random;
+import core.sound;
+import core.sprite;
+import app.game.entity;
+import app.game.particle_spawn;
+import core.types;
+
 
 export namespace entity {
     class Player : public Object,
                    public input::Trait {
     private:
         start::Type m_next_level = start::Type::center;
-
         start::Info m_next_start = { start::Type::center, 0 };
 
         bool m_is_to_save = false;
@@ -61,9 +62,7 @@ export namespace entity {
 
         //const char* class_name() override { return "entity::\033[0;95mPlayer\033[0m"; }
         const char* class_name() override { return "entity::Player"; }
-
-        U8 id = 0;
-                
+                        
         void collide_x(aabb::cInfo our, aabb::cInfo other) override;
         void collide_y(aabb::cInfo our, aabb::cInfo other) override;
                 
@@ -77,6 +76,7 @@ export namespace entity {
 
         void spawn_down_thrust(cVec2F position, cVec2F vel_L, cVec2F vel_R);
 
+        void state_carry(cF32 dt)      override;
         void state_climb(cF32 dt)      override;
         void state_dead(cF32 dt)       override;
         void state_dive(cF32 dt)       override;
@@ -116,7 +116,7 @@ export namespace entity {
             F32 pitch = random::real_number(-0.02F, 0.02F);
 
             ++m_num_jumps;
-            if (m_is_carrying) {
+            if (m_state == state::Type::carry) {
                 m_num_jumps = 1;
             }
             if (m_num_jumps == 3) {
@@ -135,7 +135,7 @@ export namespace entity {
                     reset_anim("jump");
                     pitch += 1.0F;
                 }
-                if (m_time_left_skidding > 0 and !m_is_carrying) {
+                if (m_time_left_skidding > 0) {
                     m_time_left_skidding = 0;
                     reset_anim("jump_skid");
                 }
@@ -144,6 +144,49 @@ export namespace entity {
             sound_position("jump", { (position().x + 8.0F) / (app::config::extent().x / 2.0F),
                                      (position().y + 8.0F) / (app::config::extent().y / 2.0F) });
             sound_play("jump");
+        }
+
+        void melee() {
+            if (m_time_left_melee > 0) return;
+
+            m_time_left_melee = m_time_to_melee;
+            reset_anim("melee");
+            Vec2F p_vel = { sprite_is_leftward() ? -2.0F : 2.0F, 0.0F };
+            if (m_is_on_slope and m_near_object_D) {
+                switch (m_near_object_D->type()) {
+                case Type::bridge: {
+                    cF32 diff_y = m_near_object_D->position_on_level().y - m_near_object_D->start_position_on_level().y;
+                    console::log(class_name(), "::melee() diff y: ", diff_y, "\n");
+                    break;
+                }
+                case Type::slope_L_1x1:
+                    p_vel.y = sprite_is_leftward() ? 1.0F : -1.0F;
+                    break;
+                case Type::slope_L_2x1_0:
+                case Type::slope_L_2x1_1:
+                    p_vel.y = sprite_is_leftward() ? 0.5F : -0.5F;
+                    break;
+                case Type::slope_R_1x1:
+                    p_vel.y = sprite_is_leftward() ? -1.0F : 1.0F;
+                    break;
+                case Type::slope_R_2x1_0:
+                case Type::slope_R_2x1_1:
+                    p_vel.y = sprite_is_leftward() ? -0.5F : 0.5F;
+                    break;
+                }
+            }
+            Vec2F move_vel = sum_velocity();
+            if ((p_vel.x < 0.0F and move_vel.x > 0.0F) or
+                (p_vel.x > 0.0F and move_vel.x < 0.0F)) {
+                move_vel.x *= 0.5F;
+            }
+
+            particle::spawn({ .parent = this,
+                                .type = particle::Type::melee,
+                                .position = position() + Vec2F{ sprite_is_leftward() ? -8.0F : 14.0F, 0.0F } + move_vel + p_vel,
+                                .velocity = move_vel + p_vel,
+                                .state = state::Type::idle
+                            });
         }
     };
 }

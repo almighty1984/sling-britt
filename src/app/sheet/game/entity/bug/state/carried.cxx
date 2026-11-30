@@ -1,4 +1,4 @@
-module entity.bug;
+module app.game.entity.bug;
 
 namespace entity {
     void Bug::state_carried(cF32 dt) {
@@ -8,6 +8,7 @@ namespace entity {
         }
         if (m_is_first_state_update) {
             m_is_first_state_update = false;
+            m_time_left_interacting = m_config.time_to_interact();
             m_saved_state = m_prev_state;
             m_is_near_wall_L = m_is_near_wall_R = false;
         }
@@ -48,7 +49,7 @@ namespace entity {
             position_add_y(4.0F);
         }*/
         if (m_parent->state() == state::Type::duck or !m_parent->is_carrying()) {
-            m_parent->is_carrying(false);
+            
             velocity({ m_parent->velocity().x, velocity().y });
             if (sprite::is_leftward(m_sprite)) {
                 velocity_add_x(-0.5F);

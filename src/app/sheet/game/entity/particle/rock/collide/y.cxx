@@ -1,5 +1,5 @@
-module entity.particle.rock;
-import particle_system;
+module app.game.entity.particle.rock;
+import app.game.particle_spawn;
 
 namespace entity {
     void ParticleRock::collide_y(aabb::cInfo our, aabb::cInfo other) {
@@ -75,6 +75,8 @@ namespace entity {
         }
         case Type::clip:
         case Type::clip_ledge:
+        case Type::clip_ledge_L:
+        case Type::clip_ledge_R:
         case Type::clip_ledge_L_50:
         case Type::clip_ledge_R_50:
         case Type::clip_UD: {
@@ -96,7 +98,9 @@ namespace entity {
         }
         case Type::clip_U:
         case Type::clip_U_50:
-        case Type::slope_U: {
+        case Type::slope_U:
+        case Type::spring_U: {
+            if (other_type == Type::spring_U and other_name != aabb::Name::down) return;
             if (our_velocity.y < 0.0F) return;
             //if (velocity().y > 0.0F and our_UL.y > other_DR.y) return;
 
@@ -151,6 +155,7 @@ namespace entity {
             break;
         }
         case Type::mole: {
+            if (is_dead()) return;
             if (other.owner->state() == state::Type::idle or std::abs(our_velocity.y) < 2.0F) return;
 
 
@@ -261,16 +266,18 @@ namespace entity {
             acceleration({ 0.05F, 0.05F });
             max_velocity({ 0.4F, 0.7F });
 
-            if (our_velocity.y <= 0.0F) return;
-            if (!sound_is_playing("water_enter")) {
-                sound_position("water_enter", { position().x - app::config::extent().x / 2.0F,
-                                                position().y - app::config::extent().y / 2.0F });
-                sound_play("water_enter");
-                particle::spawn_fan(this,
-                    235.0F, 305.0F, 3,
-                    particle::Type::drop_water,
-                    position() + Vec2F{ -4.0F, 0.0F },
-                    Vec2F{ our_velocity.x * 0.1F, -our_velocity.y * 0.1F }, 1.5F);
+            if (our_velocity.y > 0.0F) {
+                if (!sound_is_playing("water_enter")) {
+                    sound_position("water_enter", { position().x - app::config::extent().x / 2.0F,
+                                                    position().y - app::config::extent().y / 2.0F });
+                    sound_play("water_enter");
+                    particle::spawn_fan(this,
+                        235.0F, 305.0F, 5,
+                        particle::Type::drop_water,
+                        position() + Vec2F{ -4.0F, 0.0F },
+                        Vec2F{ our_velocity.x * 0.1F, -our_velocity.y * 0.1F }, 1.0F,
+                        state::Type::idle);
+                }
             }
             break;
         }

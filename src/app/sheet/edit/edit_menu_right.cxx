@@ -1,8 +1,8 @@
-module sheet.edit;
-import console;
-import input;
-import sprite;
-import types;
+module app.edit;
+import core.console;
+import core.input;
+import core.sprite;
+import core.types;
 
 namespace sheet {
     void Edit::handle_menu_right() {

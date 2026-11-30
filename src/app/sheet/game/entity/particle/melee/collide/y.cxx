@@ -1,4 +1,4 @@
-module entity.particle.melee;
+module app.game.entity.particle.melee;
 
 namespace entity {
     void ParticleMelee::collide_y(aabb::cInfo our, aabb::cInfo other) {

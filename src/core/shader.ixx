@@ -1,23 +1,25 @@
 module;
 #include <SFML/Graphics/Shader.hpp>
-#include <filesystem>
-#include <string>
 
-export module shader;
-import types;
+export module core.shader;
+import core.types;
+import std;
 
 export class Shader {
     Vec2F m_position;
     U16 m_w, m_h;
-    sf::Shader m_sfml_shader;
+    sf::Shader m_sf_shader;
 public:
-    const sf::Shader* get_sfml_shader() { return &m_sfml_shader; }
+    const sf::Shader* get_sf_shader() { return &m_sf_shader; }
 
     Shader() : m_w(0), m_h(0), m_position(0.0F, 0.0F) {
-        m_sfml_shader.setUniform("texture", sf::Shader::CurrentTexture);
+        m_sf_shader.setUniform("texture", sf::Shader::CurrentTexture);
     }
-    void color(Color c) {
-        m_sfml_shader.setUniform("color", sf::Vector3f((F32)c.r, (F32)c.g, (F32)c.b));
+    void color(cColor c) {
+        m_sf_shader.setUniform("color", sf::Vector3f((F32)c.r, (F32)c.g, (F32)c.b));
+    }
+    void screen_color(cColor c) {
+        m_sf_shader.setUniform("screen_color", sf::Vector3f((F32)c.r, (F32)c.g, (F32)c.b));
     }
     void set_position(cVec2F p) {
         m_position = p;
@@ -26,7 +28,7 @@ public:
     void set_height(cU16 h) { m_h = h; }
 
     void set_uniform(const std::string& name, Vec2F v) {
-        m_sfml_shader.setUniform(name, sf::Vector2f{ sf::Vector2f{v.x, v.y} });
+        m_sf_shader.setUniform(name, sf::Vector2f{ sf::Vector2f{v.x, v.y} });
     }
 
     bool load(const std::filesystem::path& path_0, const std::filesystem::path& path_1) {
@@ -49,7 +51,7 @@ public:
                 path_frag = path_1;
             }
         }
-        return m_sfml_shader.loadFromFile(path_vert, path_frag);
+        return m_sf_shader.loadFromFile(path_vert, path_frag);
     }        
 
 };

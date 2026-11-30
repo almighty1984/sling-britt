@@ -1,6 +1,6 @@
-export module health.trait;
-import health;
-import types;
+export module app.game.trait.health;
+import app.game.health;
+import core.types;
 
 export namespace health {    
     class Trait {

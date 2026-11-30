@@ -1,14 +1,15 @@
-module entity.player;
-import console;
-import health;
-import particle_system;
+module app.game.entity.player;
+import core.console;
+import app.game.health;
+import app.game.particle_spawn;
 
 namespace entity {
     void Player::state_dead(cF32 dt) {
         if (m_is_first_state_update) {
             m_is_first_state_update = false;
             m_is_down_thrusting = false;
-            m_is_carrying = false;
+            
+            m_children.clear();
             for (auto& i : m_aabbs) {
                 aabb::is_active(i, false);
             }

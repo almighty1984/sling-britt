@@ -1,10 +1,9 @@
 module;
 #include <SFML/Graphics.hpp>
-#include <map>
-#include <filesystem>
 
-export module texture;
-import console;
+export module core.texture;
+import core.console;
+import std;
 
 std::map<std::filesystem::path, sf::Texture*> s_textures;
 

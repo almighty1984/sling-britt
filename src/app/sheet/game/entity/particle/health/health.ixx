@@ -1,9 +1,9 @@
-export module entity.particle.health;
-import console;
-import entity.particle;
-import aabb;
-import sound;
-import health;
+export module app.game.entity.particle.health;
+import core.console;
+import app.game.entity.particle;
+import app.game.aabb;
+import core.sound;
+import app.game.health;
 
 export namespace entity {
     class ParticleHealth : public Particle {

@@ -1,4 +1,4 @@
-module entity.brick;
+module app.game.entity.brick;
 
 namespace entity {
     void Brick::state_dead(cF32 dt) {
@@ -14,16 +14,15 @@ namespace entity {
             m_time_left_dead = m_config.time_to_be_dead();
             m_time_left_alive = 0;
             console::log(class_name(), "::state_dead()\n");
-            if (m_parent) {
-                m_parent->is_carrying(false);
-                //m_parent = nullptr;
-            }
+            
             reset_anim("dead");
 
             for (auto& i : m_aabbs) {
                 aabb::is_active(i, false);
             }
+            
             sprite_is_hidden(true);
+            sprite_layer(m_start_layer);
             //particle::spawn(this, particle::Type::hit, position(), {});
 
             console::log(class_name(), "::dead velocity.x ", velocity().x, "\n");
@@ -36,8 +35,12 @@ namespace entity {
 
         //console::log(class_name(), "::state_dead() start position: ", start_position().x, " ", start_position().y, "\n");
 
-        
-        return;
+        //if (m_time_left_dead == 0) {
+        //    for (auto& i : m_aabbs) {
+        //        aabb::is_active(i, false);
+        //    }
+        //}
+        //return;
         if (!is_start_in_view()) {
             if (m_time_left_dead == 0) {
                 console::log(class_name(), "::state_dead() done being dead\n");

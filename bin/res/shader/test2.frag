@@ -1,17 +1,19 @@
-uniform sampler2D bgl_RenderedTexture;
+//#version 440
 
-void main(void) {
+uniform sampler2D texture;
 
-        vec2 p = gl_FragCoord.xy*2. - resolution;
+uniform vec3 color;
+uniform vec3 screen_color;
 
-        float a = floor(degrees(4. + atan(p.y, p.x))*2.) / 4.;
+void main() {
+    // lookup the pixel in the texture
+    vec4 pixel = texture2D(texture, gl_TexCoord[0].xy);
 
-        float d = pow(2., -10.*fract(0.1*time*(h(a + .5)*-.1 - .1) - h(a)*1000.));
+    vec4 sc = vec4(screen_color.r / 255.0, screen_color.g / 255.0, screen_color.b / 255.0, 1.0);
+    vec4 c = vec4(color.r / 255.0, color.g / 255.0, color.b / 255.0, 1.0);
+    vec4 sum = vec4(((sc.rgb / 2.0) + (c.rgb / 2.0) ), 1.0);
 
-        if (abs(length(p) - d*length(resolution)) < d*35.) {
-                gl_FragColor = vec4(d*(h(a + .5)*3.));
-        }
-        else {
-                gl_FragColor = vec4(0.);
-        }
+    // multiply it by the color
+    gl_FragColor = pixel * sum;
+    
 }

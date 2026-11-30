@@ -1,9 +1,9 @@
-module entity.bug;
+module app.game.entity.bug;
 import app.config;
-import aabb;
-import console;
-import sound;
-import particle_system;
+import app.game.aabb;
+import core.console;
+import core.sound;
+import app.game.particle_spawn;
 
 namespace entity {
     void Bug::collide_y(aabb::cInfo our, aabb::cInfo other) {
@@ -38,7 +38,8 @@ namespace entity {
         //console::log("type: ", to_string(other_type), "\n");
 
         if (m_state == state::Type::carried) {
-            if (is_clip(other_type) or
+            if (is_arch(other_type) or
+                is_clip(other_type) or
                 other_type == Type::brick or
                 other_type == Type::bug or
                 other_type == Type::spring_U
@@ -84,7 +85,7 @@ namespace entity {
 
         if (m_state == state::Type::dive) {
             if (is_clip(other_type) and other_velocity.y >= 0.0F and our_DR.y < m_water_line_y) {
-                m_next_state = state::Type::walk;
+                m_next_state = state::Type::run;
                 sprite_is_leftward(our_velocity.x < 0.0F);
             }
         }
@@ -142,8 +143,32 @@ namespace entity {
                 }
                 break;
             }
+            case Type::bug: {                
+                if (our_DR.y > other_UL.y + 2.0F) return;
+
+                if (other_state == state::Type::upended or other_state == state::Type::bounce) {
+                    other.owner->state(state::Type::upended);
+                    other.owner->next_state(state::Type::bounce);
+
+                    position_y(other_UL.y - our_extent.y);
+                    max_velocity_y(10.0F);
+                    velocity_y(-5.0F - our_velocity.y / 4.0F);
+                    m_is_on_ground = false;
+                    m_is_on_slope = false;
+                }
+                else {
+                    position_add_y(-overlap_y);
+
+                    velocity_y(0.0F);
+                    move_velocity_y(0.0F);
+                    m_is_on_ground = true;
+                }
+                break;
+            }
             case Type::clip:
             case Type::clip_ledge:
+            case Type::clip_ledge_L:
+            case Type::clip_ledge_R:
             case Type::clip_ledge_L_50:
             case Type::clip_ledge_R_50: {
                 if (our_UL.y < other_DR.y) {
@@ -160,7 +185,9 @@ namespace entity {
                 }
 
                 //if (!m_is_on_ground) return;
-                if (other_type == Type::clip_ledge) {
+                if (other_type == Type::clip_ledge or
+                    other_type == Type::clip_ledge_L or
+                    other_type == Type::clip_ledge_R) {
                     if (our_velocity.y > 0.0F and our_UL.y > other_UL.y) return;
 
                     /*if (m_state == state::Type::tossed and std::abs(our_velocity.y) >= -2.0F) {
@@ -381,6 +408,11 @@ namespace entity {
                 m_is_on_slope = false;                                
                 break;
             }
+            case Type::train_saw: {
+                position_add_y(-overlap_y);
+                collide_x(our, other);
+                break;
+            }
             case Type::water_line_L:
             case Type::water_line_R:
             case Type::water_line: {
@@ -436,11 +468,12 @@ namespace entity {
                 //console::log(class_name(), "::collide_y() water line y: ", m_water_line_y, "\n");
 
                 if (is_to_splash) {
-                    console::log(class_name(), "::collide_y() velocity y: ", velocity().y, "\n");
-                    cVec2F pos = Vec2F{ our_UL.x, other_UL.y } + Vec2F{ 0.0F, is_upwards ? -12.0F : -6.0F };
-                    cVec2F vel = Vec2F{ velocity().x * 0.9F, -std::abs(velocity().y * 0.1F) };
+                    console::log(class_name(), "::collide_y() is upwards: ", is_upwards, " velocity y: ", velocity().y, "\n");
 
-                    particle::splash_water(this, pos, vel, 2.0F);
+                    cVec2F pos = Vec2F{ our_UL.x + 4.0F, other_UL.y } + Vec2F{ 0.0F, is_upwards ? -10.0F : -4.0F };
+                    cF32 speed = is_upwards ? 1.2F : 1.1F;
+
+                    particle::splash_water(this, pos, velocity() * 0.5F, speed);
                 }
                 break;
             }

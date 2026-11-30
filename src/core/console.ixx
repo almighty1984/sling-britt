@@ -4,7 +4,7 @@ module;
 #include <iostream>
 #include <deque>
 
-export module console;
+export module core.console;
 
 export namespace console {
     enum class Type {

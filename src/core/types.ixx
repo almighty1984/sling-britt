@@ -1,10 +1,6 @@
-module;
-#include <concepts>
-#include <string>
-#include <map>
-#include <cmath>
+export module core.types;
+import std;
 
-export module types;
 export using   U8 =       unsigned char;
 export using  cU8 = const unsigned char;
 export using  U16 =       unsigned short;
@@ -30,17 +26,17 @@ export constexpr U16 U16_MAX            = 65535;
 export constexpr  U8 NUM_VISIBLE_LAYERS =    15;
 export constexpr  U8 NUM_LEVEL_LAYERS   =    10;
 
-export constexpr F32 PI = 3.1415926535F;
-
 export namespace aabb {
     enum class Name {
         none = 0,
         one, two, three, four, five, six, seven, eight, nine,
         up, down, left, right,
-        body, body_swim, body_wall,
+        body,
         bone,
         hit_ground,
-        track
+        swim_body, swim_bone,
+        track,
+        wall_body
     };
     using cName = const Name;
     const std::string to_string(cName n) {
@@ -59,11 +55,12 @@ export namespace aabb {
         case Name::left:       return "left";       break;
         case Name::right:      return "right";      break;
         case Name::body:       return "body";       break;
-        case Name::body_swim:  return "body_swim";  break;
-        case Name::body_wall:  return "body_wall";  break;
         case Name::bone:       return "bone";       break;
         case Name::hit_ground: return "hit_ground"; break;
         case Name::track:      return "track";      break;
+        case Name::swim_body:  return "swim_body";  break;
+        case Name::swim_bone:  return "swim_bone";  break;
+        case Name::wall_body:  return "wall_body";  break;
         default:               return "";           break;
         }
     }
@@ -82,13 +79,14 @@ export namespace aabb {
         { "left"       , Name::left       },
         { "right"      , Name::right      },
         { "body"       , Name::body       },
-        { "body_swim"  , Name::body_swim  },
-        { "body_wall"  , Name::body_wall  },
         { "bone"       , Name::bone       },
         { "hit_ground" , Name::hit_ground },
+        { "wall_body"  , Name::wall_body  },
+        { "swim_body"  , Name::swim_body  },
+        { "swim_bone"  , Name::swim_bone  },
         { "track"      , Name::track      }        
     };
-    cName string_to_name(const std::string& s) {
+    cName to_name(const std::string& s) {
         return string_to_aabb_name_map.find(s) == string_to_aabb_name_map.end() ? Name::none : string_to_aabb_name_map.at(s);
     }
 }
@@ -102,12 +100,13 @@ export namespace anim {
         fall,
         hurt, hit_ground, hover,
         idle,
+        left,
         jump, jump_spin, jump_skid,
         ledge, lever,
         melee,
-        rise, run,
-        skid, slide_ground, wall_slide, stunned, swim, sling,
-        walk,
+        right, rise, run,
+        slide_ground, sling, skid, sprint, stunned, swim,
+        wall_slide,
         upended
     };
     using cType = const Type;
@@ -124,21 +123,23 @@ export namespace anim {
         case Type::hit_ground:   return "hit_ground";
         case Type::hover:        return "hover";
         case Type::idle:         return "idle";
+        case Type::left:         return "left";
         case Type::jump:         return "jump";
         case Type::jump_spin:    return "jump_spin";
         case Type::jump_skid:    return "jump_skid";
         case Type::ledge:        return "ledge";
         case Type::lever:        return "lever";
         case Type::melee:        return "melee";
+        case Type::right:        return "right";
         case Type::rise:         return "rise";
         case Type::run:          return "run";
+        case Type::sprint:       return "sprint";
         case Type::skid:         return "skid";
         case Type::slide_ground: return "slide_ground";
-        case Type::wall_slide:   return "wall_slide";
         case Type::stunned:      return "stunned";
         case Type::swim:         return "swim";
         case Type::sling:        return "sling";
-        case Type::walk:         return "walk";
+        case Type::wall_slide:   return "wall_slide";
         case Type::upended:      return "upended";
         default:                 return "";
         }
@@ -155,21 +156,23 @@ export namespace anim {
         { "hit_ground"   , Type::hit_ground   },
         { "hover"        , Type::hover        },
         { "idle"         , Type::idle         },
+        { "left"         , Type::left         },
         { "jump"         , Type::jump         },
         { "jump_spin"    , Type::jump_spin    },
         { "jump_skid"    , Type::jump_skid    },
         { "ledge"        , Type::ledge        },
         { "lever"        , Type::lever        },
         { "melee"        , Type::melee        },
+        { "right"        , Type::right        },
         { "rise"         , Type::rise         },
+        { "sprint"       , Type::sprint       },
         { "run"          , Type::run          },
         { "skid"         , Type::skid         },
         { "slide_ground" , Type::slide_ground },
-        { "wall_slide"   , Type::wall_slide   },
         { "stunned"      , Type::stunned      },
         { "swim"         , Type::swim         },
         { "sling"        , Type::sling        },
-        { "walk"         , Type::walk         },
+        { "wall_slide"   , Type::wall_slide   },
         { "upended"      , Type::upended      }
     };
     cType string_to_type(const std::string& s) {
@@ -185,7 +188,7 @@ export namespace entity {
         none = 0,
         arch_L_1x1, arch_R_1x1, arch_L_2x1_0, arch_L_2x1_1, arch_R_2x1_0, arch_R_2x1_1,
         bee, bee_hive, brick, bridge, /*bridge_L, bridge_R,*/ bug,
-        clip, clip_D, clip_D_50, clip_LD, clip_RD, clip_L, clip_L_50, clip_R, clip_R_50, clip_ledge, clip_ledge_L_50, clip_ledge_R_50, clip_U, clip_U_50, clip_UD, clip_LR,
+        clip, clip_D, clip_D_50, clip_LD, clip_RD, clip_L, clip_L_50, clip_R, clip_R_50, clip_ledge, clip_ledge_L, clip_ledge_R, clip_ledge_L_50, clip_ledge_R_50, clip_U, clip_U_50, clip_UD, clip_LR,
         coin,
         conduit_UD, conduit_LR,
         conduit_corner_UL, conduit_corner_UR, conduit_corner_DL, conduit_corner_DR,
@@ -196,19 +199,21 @@ export namespace entity {
         grass_0, grass_0_L_1x1, grass_0_R_1x1, grass_0_L_2x1_0, grass_0_L_2x1_1, grass_0_R_2x1_0, grass_0_R_2x1_1,
         grass_1, grass_1_L_1x1, grass_1_R_1x1, grass_1_L_2x1_0, grass_1_L_2x1_1, grass_1_R_2x1_0, grass_1_R_2x1_1,
         grass_2, grass_2_L_1x1, grass_2_R_1x1, grass_2_L_2x1_0, grass_2_L_2x1_1, grass_2_R_2x1_0, grass_2_R_2x1_1,
-        level_center, level_L_0, level_R_0,
+        knight,
+        level_center, level_edge, level_L_0, level_R_0,
         logic_and_UD, logic_and_LR,
         logic_not_LR, logic_not_UD,
         logic_or_UD, logic_or_LR,
         mole,
         particle_brick, particle_bubble,
-        particle_down_thrust, particle_drop,
+        particle_down_thrust, particle_drop_blood, particle_drop_hemolymph, particle_drop_rain, particle_drop_water,
         particle_health,
         particle_interact,
         particle_melee,
         particle_sense, particle_pebble, particle_rock,
         player,
         slope_L_1x1, slope_R_1x1, slope_L_2x1_0, slope_L_2x1_1, slope_R_2x1_0, slope_R_2x1_1, slope_U,
+        spawner_drop_rain,
         spring_U,
         sling,
         track_UD, track_LR,
@@ -217,7 +222,8 @@ export namespace entity {
         track_L_1x2_0, track_L_1x2_1, track_R_1x2_0, track_R_1x2_1,
         track_L_2x1_0, track_L_2x1_1, track_R_2x1_0, track_R_2x1_1,
         train_platform, train_saw,
-        trigger, track_trigger_UL, track_trigger_UR,
+        trigger_lever_off, trigger_lever_on, trigger_lever_off_ccw, trigger_lever_on_ccw,
+        track_trigger_UL,
         water_line, water_line_L, water_line_R
     };
     using cType = const Type;
@@ -235,8 +241,8 @@ export namespace entity {
         return t == Type::clip or t == Type::clip_U or t == Type::clip_U_50 or t == Type::clip_D or t == Type::clip_U_50 or
                t == Type::clip_L or t == Type::clip_L_50 or t == Type::clip_R or t == Type::clip_R_50 or t == Type::clip_LR or t == Type::clip_LD or t == Type::clip_RD or
                t == Type::clip_UD or
-               t == Type::clip_ledge or t == Type::clip_ledge_L_50 or t == Type::clip_ledge_R_50;
-    }
+               t == Type::clip_ledge or t == Type::clip_ledge_L or t == Type::clip_ledge_R or t == Type::clip_ledge_L_50 or t == Type::clip_ledge_R_50;
+    }    
     bool is_level_geometry(cType t) {
         return is_arch(t) or is_clip(t) or is_slope(t);
     }
@@ -252,19 +258,23 @@ export namespace entity {
     bool is_grass_1(cType t) { return t == Type::grass_1 or t == Type::grass_1_L_1x1 or t == Type::grass_1_R_1x1 or t == Type::grass_1_L_2x1_0 or t == Type::grass_1_L_2x1_1 or t == Type::grass_1_R_2x1_0 or t == Type::grass_1_R_2x1_1; }
     bool is_grass_2(cType t) { return t == Type::grass_2 or t == Type::grass_2_L_1x1 or t == Type::grass_2_R_1x1 or t == Type::grass_2_L_2x1_0 or t == Type::grass_2_L_2x1_1 or t == Type::grass_2_R_2x1_0 or t == Type::grass_2_R_2x1_1; }
     bool is_grass(cType t) { return is_grass_0(t) or is_grass_1(t) or is_grass_2(t); }
+    bool is_ledge(cType t) { return t == Type::clip_ledge or t == Type::clip_ledge_L or t == Type::clip_ledge_R or t == Type::clip_ledge_L_50 or t == Type::clip_ledge_R_50; }
     bool is_logic_and(cType t) { return t == Type::logic_and_LR or t == Type::logic_and_UD; }
     bool is_logic_not(cType t) { return t == Type::logic_not_LR or t == Type::logic_not_UD; }
     bool is_logic_or(cType t) { return t == Type::logic_or_UD or t == Type::logic_or_LR; }
     bool is_logic(cType t) { return is_logic_and(t) or is_logic_not(t) or is_logic_or(t); }
     bool is_particle(cType t) { return t == Type::particle_sense; }
     bool is_track(cType t) {
-        return t == Type::track_trigger_UL or t == Type::track_trigger_UR or
+        return t == Type::track_trigger_UL or
                t == Type::track_UD or t == Type::track_LR or
                t == Type::track_corner_UL or t == Type::track_corner_UR or t == Type::track_corner_DL or t == Type::track_corner_DR or
                t == Type::track_L_1x1_0 or t == Type::track_L_1x1_1 or t == Type::track_R_1x1_0 or t == Type::track_R_1x1_1 or
                t == Type::track_L_1x2_0 or t == Type::track_L_1x2_1 or t == Type::track_R_1x2_0 or t == Type::track_R_1x2_1 or
                t == Type::track_L_2x1_0 or t == Type::track_L_2x1_1 or t == Type::track_R_2x1_0 or t == Type::track_R_2x1_1;
     }
+    bool is_train(cType t) { return t == Type::train_platform or t == Type::train_saw; }
+    bool is_trigger(cType t) { return t == Type::trigger_lever_off or t == Type::trigger_lever_on or
+                                      t == Type::trigger_lever_off_ccw or t == Type::trigger_lever_on_ccw; ; }
     bool is_water_line(cType t) { return t == Type::water_line or t == Type::water_line_L or t == Type::water_line_R; }
 
     bool is_coin(const std::string& s) {
@@ -272,132 +282,143 @@ export namespace entity {
     }
 
     const std::map<std::string, Type> string_to_entity_type_map{
-        { "arch_L_1x1"           , Type::arch_L_1x1           },
-        { "arch_R_1x1"           , Type::arch_R_1x1           },
-        { "arch_L_2x1_0"         , Type::arch_L_2x1_0         },
-        { "arch_L_2x1_1"         , Type::arch_L_2x1_1         },
-        { "arch_R_2x1_0"         , Type::arch_R_2x1_0         },
-        { "arch_R_2x1_1"         , Type::arch_R_2x1_1         },
-        { "bee"                  , Type::bee                  },
-        { "bee_hive"             , Type::bee_hive             },
-        { "brick"                , Type::brick                },
-        { "bridge"               , Type::bridge               },
-        //{ "bridge_L"             , Type::bridge_L             },
-        //{ "bridge_R"             , Type::bridge_R             },
-        { "bug"                  , Type::bug                  },
-        { "clip"                 , Type::clip                 },
-        { "clip_L"               , Type::clip_L               },
-        { "clip_L_50"            , Type::clip_L_50            },
-        { "clip_R"               , Type::clip_R               },
-        { "clip_R_50"            , Type::clip_R_50            },
-        { "clip_D"               , Type::clip_D               },
-        { "clip_D_50"            , Type::clip_D_50            },
-        { "clip_LD"              , Type::clip_LD              },
-        { "clip_RD"              , Type::clip_RD              },
-        { "clip_ledge"           , Type::clip_ledge           },
-        { "clip_ledge_L_50"      , Type::clip_ledge_L_50      },
-        { "clip_ledge_R_50"      , Type::clip_ledge_R_50      },
-        { "clip_U"               , Type::clip_U               },
-        { "clip_U_50"            , Type::clip_U_50            },
-        { "clip_UD"              , Type::clip_UD              },
-        { "clip_LR"              , Type::clip_LR              },
-        { "coin"                 , Type::coin                 },        
-        { "conduit_UD"           , Type::conduit_UD           },
-        { "conduit_LR"           , Type::conduit_LR           },
-        { "conduit_corner_UL"    , Type::conduit_corner_UL    },
-        { "conduit_corner_UR"    , Type::conduit_corner_UR    },
-        { "conduit_corner_DL"    , Type::conduit_corner_DL    },
-        { "conduit_corner_DR"    , Type::conduit_corner_DR    },
-        { "conduit_L_1x1_0"      , Type::conduit_L_1x1_0      },
-        { "conduit_L_1x1_1"      , Type::conduit_L_1x1_1      },
-        { "conduit_R_1x1_0"      , Type::conduit_R_1x1_0      },
-        { "conduit_R_1x1_1"      , Type::conduit_R_1x1_1      },
-        { "conduit_L_1x2_0"      , Type::conduit_L_1x2_0      },
-        { "conduit_L_1x2_1"      , Type::conduit_L_1x2_1      },
-        { "conduit_R_1x2_0"      , Type::conduit_R_1x2_0      },
-        { "conduit_R_1x2_1"      , Type::conduit_R_1x2_1      },
-        { "conduit_L_2x1_0"      , Type::conduit_L_2x1_0      },
-        { "conduit_L_2x1_1"      , Type::conduit_L_2x1_1      },
-        { "conduit_R_2x1_0"      , Type::conduit_R_2x1_0      },
-        { "conduit_R_2x1_1"      , Type::conduit_R_2x1_1      },
-        { "frog"                 , Type::frog                 },
-        { "grass_0"              , Type::grass_0              },
-        { "grass_0_L_1x1"        , Type::grass_0_L_1x1        },
-        { "grass_0_R_1x1"        , Type::grass_0_R_1x1        },
-        { "grass_0_L_2x1_0"      , Type::grass_0_L_2x1_0      },
-        { "grass_0_L_2x1_1"      , Type::grass_0_L_2x1_1      },
-        { "grass_0_R_2x1_0"      , Type::grass_0_R_2x1_0      },
-        { "grass_0_R_2x1_1"      , Type::grass_0_R_2x1_1      },
-        { "grass_1"              , Type::grass_1              },
-        { "grass_1_L_1x1"        , Type::grass_1_L_1x1        },
-        { "grass_1_R_1x1"        , Type::grass_1_R_1x1        },
-        { "grass_1_L_2x1_0"      , Type::grass_1_L_2x1_0      },
-        { "grass_1_L_2x1_1"      , Type::grass_1_L_2x1_1      },
-        { "grass_1_R_2x1_0"      , Type::grass_1_R_2x1_0      },
-        { "grass_1_R_2x1_1"      , Type::grass_1_R_2x1_1      },
-        { "grass_2"              , Type::grass_2              },
-        { "grass_2_L_1x1"        , Type::grass_2_L_1x1        },
-        { "grass_2_R_1x1"        , Type::grass_2_R_1x1        },
-        { "grass_2_L_2x1_0"      , Type::grass_2_L_2x1_0      },
-        { "grass_2_L_2x1_1"      , Type::grass_2_L_2x1_1      },
-        { "grass_2_R_2x1_0"      , Type::grass_2_R_2x1_0      },
-        { "grass_2_R_2x1_1"      , Type::grass_2_R_2x1_1      },
-        { "level_center"         , Type::level_center         },
-        { "level_L_0"            , Type::level_L_0            },
-        { "level_R_0"            , Type::level_R_0            },
-        { "logic_and_LR"         , Type::logic_and_LR         },
-        { "logic_and_UD"         , Type::logic_and_UD         },
-        { "logic_not_LR"         , Type::logic_not_LR         },
-        { "logic_not_UD"         , Type::logic_not_UD         },
-        { "logic_or_LR"          , Type::logic_or_LR          },
-        { "logic_or_UD"          , Type::logic_or_UD          },
-        { "mole"                 , Type::mole                 },
-        { "particle_brick"       , Type::particle_brick       },
-        { "particle_bubble"      , Type::particle_bubble      },
-        { "particle_down_thrust" , Type::particle_down_thrust },
-        { "particle_drop"        , Type::particle_drop        },
-        { "particle_health"      , Type::particle_health      },
-        { "particle_interact"    , Type::particle_interact    },
-        { "particle_melee"       , Type::particle_melee       },
-        { "particle_sense"       , Type::particle_sense       },
-        { "particle_pebble"      , Type::particle_pebble      },
-        { "particle_rock"        , Type::particle_rock        },
-        { "player"               , Type::player               },
-        { "slope_L_1x1"          , Type::slope_L_1x1          },
-        { "slope_L_2x1_0"        , Type::slope_L_2x1_0        },
-        { "slope_L_2x1_1"        , Type::slope_L_2x1_1        },
-        { "slope_R_1x1"          , Type::slope_R_1x1          },
-        { "slope_R_2x1_0"        , Type::slope_R_2x1_0        },
-        { "slope_R_2x1_1"        , Type::slope_R_2x1_1        },
-        { "spring_U"             , Type::spring_U             },
-        { "slope_U"              , Type::slope_U              },
-        { "sling"                , Type::sling                },
-        { "train_platform"       , Type::train_platform       },        
-        { "train_saw"            , Type::train_saw            },
-        { "track_trigger_UL"     , Type::track_trigger_UL     },
-        { "track_trigger_UR"     , Type::track_trigger_UR     },        
-        { "track_UD"             , Type::track_UD             },
-        { "track_LR"             , Type::track_LR             },
-        { "track_corner_UL"      , Type::track_corner_UL      },
-        { "track_corner_UR"      , Type::track_corner_UR      },
-        { "track_corner_DL"      , Type::track_corner_DL      },
-        { "track_corner_DR"      , Type::track_corner_DR      },
-        { "track_L_1x1_0"        , Type::track_L_1x1_0        },
-        { "track_L_1x1_1"        , Type::track_L_1x1_1        },
-        { "track_R_1x1_0"        , Type::track_R_1x1_0        },
-        { "track_R_1x1_1"        , Type::track_R_1x1_1        },
-        { "track_L_1x2_0"        , Type::track_L_1x2_0        },
-        { "track_L_1x2_1"        , Type::track_L_1x2_1        },
-        { "track_R_1x2_0"        , Type::track_R_1x2_0        },
-        { "track_R_1x2_1"        , Type::track_R_1x2_1        },
-        { "track_L_2x1_0"        , Type::track_L_2x1_0        },
-        { "track_L_2x1_1"        , Type::track_L_2x1_1        },
-        { "track_R_2x1_0"        , Type::track_R_2x1_0        },
-        { "track_R_2x1_1"        , Type::track_R_2x1_1        },
-        { "trigger"              , Type::trigger              },
-        { "water_line"           , Type::water_line           },
-        { "water_line_L"         , Type::water_line_L         },
-        { "water_line_R"         , Type::water_line_R         }
+        { "arch_L_1x1"              , Type::arch_L_1x1              },
+        { "arch_R_1x1"              , Type::arch_R_1x1              },
+        { "arch_L_2x1_0"            , Type::arch_L_2x1_0            },
+        { "arch_L_2x1_1"            , Type::arch_L_2x1_1            },
+        { "arch_R_2x1_0"            , Type::arch_R_2x1_0            },
+        { "arch_R_2x1_1"            , Type::arch_R_2x1_1            },
+        { "bee"                     , Type::bee                     },
+        { "bee_hive"                , Type::bee_hive                },
+        { "brick"                   , Type::brick                   },
+        { "bridge"                  , Type::bridge                  },
+        //{ "bridge_L"                , Type::bridge_L                },
+        //{ "bridge_R"                , Type::bridge_R                },
+        { "bug"                     , Type::bug                     },
+        { "clip"                    , Type::clip                    },
+        { "clip_L"                  , Type::clip_L                  },
+        { "clip_L_50"               , Type::clip_L_50               },
+        { "clip_R"                  , Type::clip_R                  },
+        { "clip_R_50"               , Type::clip_R_50               },
+        { "clip_D"                  , Type::clip_D                  },
+        { "clip_D_50"               , Type::clip_D_50               },
+        { "clip_LD"                 , Type::clip_LD                 },
+        { "clip_RD"                 , Type::clip_RD                 },
+        { "clip_ledge"              , Type::clip_ledge              },
+        { "clip_ledge_L"            , Type::clip_ledge_L            },
+        { "clip_ledge_R"            , Type::clip_ledge_R            },
+        { "clip_ledge_L_50"         , Type::clip_ledge_L_50         },
+        { "clip_ledge_R_50"         , Type::clip_ledge_R_50         },
+        { "clip_U"                  , Type::clip_U                  },
+        { "clip_U_50"               , Type::clip_U_50               },
+        { "clip_UD"                 , Type::clip_UD                 },
+        { "clip_LR"                 , Type::clip_LR                 },
+        { "coin"                    , Type::coin                    },
+        { "conduit_UD"              , Type::conduit_UD              },
+        { "conduit_LR"              , Type::conduit_LR              },
+        { "conduit_corner_UL"       , Type::conduit_corner_UL       },
+        { "conduit_corner_UR"       , Type::conduit_corner_UR       },
+        { "conduit_corner_DL"       , Type::conduit_corner_DL       },
+        { "conduit_corner_DR"       , Type::conduit_corner_DR       },
+        { "conduit_L_1x1_0"         , Type::conduit_L_1x1_0         },
+        { "conduit_L_1x1_1"         , Type::conduit_L_1x1_1         },
+        { "conduit_R_1x1_0"         , Type::conduit_R_1x1_0         },
+        { "conduit_R_1x1_1"         , Type::conduit_R_1x1_1         },
+        { "conduit_L_1x2_0"         , Type::conduit_L_1x2_0         },
+        { "conduit_L_1x2_1"         , Type::conduit_L_1x2_1         },
+        { "conduit_R_1x2_0"         , Type::conduit_R_1x2_0         },
+        { "conduit_R_1x2_1"         , Type::conduit_R_1x2_1         },
+        { "conduit_L_2x1_0"         , Type::conduit_L_2x1_0         },
+        { "conduit_L_2x1_1"         , Type::conduit_L_2x1_1         },
+        { "conduit_R_2x1_0"         , Type::conduit_R_2x1_0         },
+        { "conduit_R_2x1_1"         , Type::conduit_R_2x1_1         },
+        { "frog"                    , Type::frog                    },
+        { "grass_0"                 , Type::grass_0                 },
+        { "grass_0_L_1x1"           , Type::grass_0_L_1x1           },
+        { "grass_0_R_1x1"           , Type::grass_0_R_1x1           },
+        { "grass_0_L_2x1_0"         , Type::grass_0_L_2x1_0         },
+        { "grass_0_L_2x1_1"         , Type::grass_0_L_2x1_1         },
+        { "grass_0_R_2x1_0"         , Type::grass_0_R_2x1_0         },
+        { "grass_0_R_2x1_1"         , Type::grass_0_R_2x1_1         },
+        { "grass_1"                 , Type::grass_1                 },
+        { "grass_1_L_1x1"           , Type::grass_1_L_1x1           },
+        { "grass_1_R_1x1"           , Type::grass_1_R_1x1           },
+        { "grass_1_L_2x1_0"         , Type::grass_1_L_2x1_0         },
+        { "grass_1_L_2x1_1"         , Type::grass_1_L_2x1_1         },
+        { "grass_1_R_2x1_0"         , Type::grass_1_R_2x1_0         },
+        { "grass_1_R_2x1_1"         , Type::grass_1_R_2x1_1         },
+        { "grass_2"                 , Type::grass_2                 },
+        { "grass_2_L_1x1"           , Type::grass_2_L_1x1           },
+        { "grass_2_R_1x1"           , Type::grass_2_R_1x1           },
+        { "grass_2_L_2x1_0"         , Type::grass_2_L_2x1_0         },
+        { "grass_2_L_2x1_1"         , Type::grass_2_L_2x1_1         },
+        { "grass_2_R_2x1_0"         , Type::grass_2_R_2x1_0         },
+        { "grass_2_R_2x1_1"         , Type::grass_2_R_2x1_1         },
+        { "knight"                  , Type::knight                  },
+        { "level_center"            , Type::level_center            },
+        { "level_edge"              , Type::level_edge              },
+        { "level_L_0"               , Type::level_L_0               },
+        { "level_R_0"               , Type::level_R_0               },
+        { "logic_and_LR"            , Type::logic_and_LR            },
+        { "logic_and_UD"            , Type::logic_and_UD            },
+        { "logic_not_LR"            , Type::logic_not_LR            },
+        { "logic_not_UD"            , Type::logic_not_UD            },
+        { "logic_or_LR"             , Type::logic_or_LR             },
+        { "logic_or_UD"             , Type::logic_or_UD             },
+        { "mole"                    , Type::mole                    },
+        { "particle_brick"          , Type::particle_brick          },
+        { "particle_bubble"         , Type::particle_bubble         },
+        { "particle_down_thrust"    , Type::particle_down_thrust    },
+        { "particle_drop_blood"     , Type::particle_drop_blood     },
+        { "particle_drop_hemolymph" , Type::particle_drop_hemolymph },
+        { "particle_drop_rain"      , Type::particle_drop_rain      },
+        { "particle_drop_water"     , Type::particle_drop_water     },
+        { "particle_health"         , Type::particle_health         },
+        { "particle_interact"       , Type::particle_interact       },
+        { "particle_melee"          , Type::particle_melee          },
+        { "particle_sense"          , Type::particle_sense          },
+        { "particle_pebble"         , Type::particle_pebble         },
+        { "particle_rock"           , Type::particle_rock           },
+        { "player"                  , Type::player                  },
+        { "slope_L_1x1"             , Type::slope_L_1x1             },
+        { "slope_L_2x1_0"           , Type::slope_L_2x1_0           },
+        { "slope_L_2x1_1"           , Type::slope_L_2x1_1           },
+        { "slope_R_1x1"             , Type::slope_R_1x1             },
+        { "slope_R_2x1_0"           , Type::slope_R_2x1_0           },
+        { "slope_R_2x1_1"           , Type::slope_R_2x1_1           },
+        { "slope_U"                 , Type::slope_U                 },
+        { "spawner_drop_rain"       , Type::spawner_drop_rain       },
+        { "spring_U"                , Type::spring_U                },
+        { "sling"                   , Type::sling                   },
+        { "train_platform"          , Type::train_platform          },
+        { "train_saw"               , Type::train_saw               },
+        { "track_trigger_UL"        , Type::track_trigger_UL        },        
+        { "track_UD"                , Type::track_UD                },
+        { "track_LR"                , Type::track_LR                },
+        { "track_corner_UL"         , Type::track_corner_UL         },
+        { "track_corner_UR"         , Type::track_corner_UR         },
+        { "track_corner_DL"         , Type::track_corner_DL         },
+        { "track_corner_DR"         , Type::track_corner_DR         },
+        { "track_L_1x1_0"           , Type::track_L_1x1_0           },
+        { "track_L_1x1_1"           , Type::track_L_1x1_1           },
+        { "track_R_1x1_0"           , Type::track_R_1x1_0           },
+        { "track_R_1x1_1"           , Type::track_R_1x1_1           },
+        { "track_L_1x2_0"           , Type::track_L_1x2_0           },
+        { "track_L_1x2_1"           , Type::track_L_1x2_1           },
+        { "track_R_1x2_0"           , Type::track_R_1x2_0           },
+        { "track_R_1x2_1"           , Type::track_R_1x2_1           },
+        { "track_L_2x1_0"           , Type::track_L_2x1_0           },
+        { "track_L_2x1_1"           , Type::track_L_2x1_1           },
+        { "track_R_2x1_0"           , Type::track_R_2x1_0           },
+        { "track_R_2x1_1"           , Type::track_R_2x1_1           },
+        { "trigger_lever_off"       , Type::trigger_lever_off       },
+        { "trigger_lever_on"        , Type::trigger_lever_on        },
+        { "trigger_lever_off_ccw"   , Type::trigger_lever_off_ccw   },
+        { "trigger_lever_on_ccw"    , Type::trigger_lever_on_ccw    },
+        { "water_line"              , Type::water_line              },
+        { "water_line_null"         , Type::water_line              },
+        { "water_line_L"            , Type::water_line_L            },
+        { "water_line_R"            , Type::water_line_R            }
     };
     cType string_to_type(const std::string& s) {
         if (string_to_entity_type_map.find(s) != string_to_entity_type_map.end()) {
@@ -407,133 +428,143 @@ export namespace entity {
     }
     const std::string to_string(cType type) {        
         switch (type) {
-            case Type::arch_L_1x1:           return "arch_L_1x1";
-            case Type::arch_R_1x1:           return "arch_R_1x1";
-            case Type::arch_L_2x1_0:         return "arch_L_2x1_0";
-            case Type::arch_L_2x1_1:         return "arch_L_2x1_1";
-            case Type::arch_R_2x1_0:         return "arch_R_2x1_0";
-            case Type::arch_R_2x1_1:         return "arch_R_2x1_1";
-            case Type::bee:                  return "bee";
-            case Type::bee_hive:             return "bee_hive";
-            case Type::brick:                return "brick";
-            case Type::bridge:               return "bridge";
-            //case Type::bridge_L:             return "bridge_L";
-            //case Type::bridge_R:             return "bridge_R";
-            case Type::bug:                  return "bug";
-            case Type::clip:                 return "clip";
-            case Type::clip_L:               return "clip_L";
-            case Type::clip_L_50:            return "clip_L_50";
-            case Type::clip_R:               return "clip_R";
-            case Type::clip_R_50:            return "clip_R_50";
-            case Type::clip_D:               return "clip_D";
-            case Type::clip_D_50:            return "clip_D_50";
-            case Type::clip_LD:              return "clip_LD";
-            case Type::clip_RD:              return "clip_RD";
-            case Type::clip_ledge:           return "clip_ledge";
-            case Type::clip_ledge_L_50:      return "clip_ledge_L_50";
-            case Type::clip_ledge_R_50:      return "clip_ledge_R_50";
-            case Type::clip_U:               return "clip_U";
-            case Type::clip_U_50:            return "clip_U_50";
-            case Type::clip_UD:              return "clip_UD";
-            case Type::clip_LR:              return "clip_LR";
-            case Type::coin:                 return "coin";
-            case Type::conduit_UD:           return "conduit_UD";
-            case Type::conduit_LR:           return "conduit_LR";
-            case Type::conduit_corner_UL:    return "conduit_corner_UL";
-            case Type::conduit_corner_UR:    return "conduit_corner_UR";
-            case Type::conduit_corner_DL:    return "conduit_corner_DL";
-            case Type::conduit_corner_DR:    return "conduit_corner_DR";
-            case Type::conduit_L_1x1_0:      return "conduit_L_1x1_0";
-            case Type::conduit_L_1x1_1:      return "conduit_L_1x1_1";
-            case Type::conduit_R_1x1_0:      return "conduit_R_1x1_0";
-            case Type::conduit_R_1x1_1:      return "conduit_R_1x1_1";
-            case Type::conduit_L_1x2_0:      return "conduit_L_1x2_0";
-            case Type::conduit_L_1x2_1:      return "conduit_L_1x2_1";
-            case Type::conduit_R_1x2_0:      return "conduit_R_1x2_0";
-            case Type::conduit_R_1x2_1:      return "conduit_R_1x2_1";
-            case Type::conduit_L_2x1_0:      return "conduit_L_2x1_0";
-            case Type::conduit_L_2x1_1:      return "conduit_L_2x1_1";
-            case Type::conduit_R_2x1_0:      return "conduit_R_2x1_0";
-            case Type::conduit_R_2x1_1:      return "conduit_R_2x1_1";
-            case Type::frog:                 return "frog";
-            case Type::grass_0:              return "grass_0";
-            case Type::grass_0_L_1x1:        return "grass_0_L_1x1";
-            case Type::grass_0_R_1x1:        return "grass_0_R_1x1";
-            case Type::grass_0_L_2x1_0:      return "grass_0_L_2x1_0";
-            case Type::grass_0_L_2x1_1:      return "grass_0_L_2x1_1";
-            case Type::grass_0_R_2x1_0:      return "grass_0_R_2x1_0";
-            case Type::grass_0_R_2x1_1:      return "grass_0_R_2x1_1";
-            case Type::grass_1:              return "grass_1";
-            case Type::grass_1_L_1x1:        return "grass_1_L_1x1";
-            case Type::grass_1_R_1x1:        return "grass_1_R_1x1";
-            case Type::grass_1_L_2x1_0:      return "grass_1_L_2x1_0";
-            case Type::grass_1_L_2x1_1:      return "grass_1_L_2x1_1";
-            case Type::grass_1_R_2x1_0:      return "grass_1_R_2x1_0";
-            case Type::grass_1_R_2x1_1:      return "grass_1_R_2x1_1";
-            case Type::grass_2:              return "grass_2";
-            case Type::grass_2_L_1x1:        return "grass_2_L_1x1";
-            case Type::grass_2_R_1x1:        return "grass_2_R_1x1";
-            case Type::grass_2_L_2x1_0:      return "grass_2_L_2x1_0";
-            case Type::grass_2_L_2x1_1:      return "grass_2_L_2x1_1";
-            case Type::grass_2_R_2x1_0:      return "grass_2_R_2x1_0";
-            case Type::grass_2_R_2x1_1:      return "grass_2_R_2x1_1";
-            case Type::level_center:         return "level_center";
-            case Type::level_L_0:            return "level_L_0";
-            case Type::level_R_0:            return "level_R_0";
-            case Type::logic_and_LR:         return "logic_and_LR";
-            case Type::logic_and_UD:         return "logic_and_UD";
-            case Type::logic_not_LR:         return "logic_not_LR";            
-            case Type::logic_not_UD:         return "logic_not_UD";
-            case Type::logic_or_UD:          return "logic_or_UD";
-            case Type::logic_or_LR:          return "logic_or_LR";
-            case Type::mole:                 return "mole";
-            case Type::particle_brick:       return "particle_brick";
-            case Type::particle_bubble:      return "particle_bubble";
-            case Type::particle_down_thrust: return "particle_down_thrust";
-            case Type::particle_drop:        return "particle_drop";
-            case Type::particle_health:      return "particle_health";
-            case Type::particle_interact:    return "particle_interact";
-            case Type::particle_melee:       return "particle_melee";
-            case Type::particle_sense:       return "particle_sense";
-            case Type::particle_pebble:      return "particle_pebble";
-            case Type::particle_rock:        return "particle_rock";
-            case Type::player:               return "player";
-            case Type::slope_L_1x1:          return "slope_L_1x1";
-            case Type::slope_R_1x1:          return "slope_R_1x1";
-            case Type::slope_L_2x1_0:        return "slope_L_2x1_0";
-            case Type::slope_L_2x1_1:        return "slope_L_2x1_1";
-            case Type::slope_R_2x1_0:        return "slope_R_2x1_0";
-            case Type::slope_R_2x1_1:        return "slope_R_2x1_1";
-            case Type::slope_U:              return "slope_U";
-            case Type::spring_U:             return "spring_U";
-            case Type::sling:                return "sling";
-            case Type::track_trigger_UL:     return "track_trigger_UL";
-            case Type::track_trigger_UR:     return "track_trigger_UR";
-            case Type::track_UD:             return "track_UD";
-            case Type::track_LR:             return "track_LR";
-            case Type::track_corner_UL:      return "track_corner_UL";
-            case Type::track_corner_UR:      return "track_corner_UR";
-            case Type::track_corner_DL:      return "track_corner_DL";
-            case Type::track_corner_DR:      return "track_corner_DR";
-            case Type::track_L_1x1_0:        return "track_L_1x1_0";
-            case Type::track_L_1x1_1:        return "track_L_1x1_1";
-            case Type::track_R_1x1_0:        return "track_R_1x1_0";
-            case Type::track_R_1x1_1:        return "track_R_1x1_1";
-            case Type::track_L_1x2_0:        return "track_L_1x2_0";
-            case Type::track_L_1x2_1:        return "track_L_1x2_1";
-            case Type::track_R_1x2_0:        return "track_R_1x2_0";
-            case Type::track_R_1x2_1:        return "track_R_1x2_1";
-            case Type::track_L_2x1_0:        return "track_L_2x1_0";
-            case Type::track_L_2x1_1:        return "track_L_2x1_1";
-            case Type::track_R_2x1_0:        return "track_R_2x1_0";
-            case Type::track_R_2x1_1:        return "track_R_2x1_1";
-            case Type::train_platform:       return "train_platform";
-            case Type::train_saw:            return "train_saw";
-            case Type::trigger:              return "trigger";
-            case Type::water_line:           return "water_line";
-            case Type::water_line_L:         return "water_line_L";
-            case Type::water_line_R:         return "water_line_R";
-            default:                         return "";
+            case Type::arch_L_1x1:               return "arch_L_1x1";
+            case Type::arch_R_1x1:               return "arch_R_1x1";
+            case Type::arch_L_2x1_0:             return "arch_L_2x1_0";
+            case Type::arch_L_2x1_1:             return "arch_L_2x1_1";
+            case Type::arch_R_2x1_0:             return "arch_R_2x1_0";
+            case Type::arch_R_2x1_1:             return "arch_R_2x1_1";
+            case Type::bee:                      return "bee";
+            case Type::bee_hive:                 return "bee_hive";
+            case Type::brick:                    return "brick";
+            case Type::bridge:                   return "bridge";
+            //case Type::bridge_L:                 return "bridge_L";
+            //case Type::bridge_R:                 return "bridge_R";
+            case Type::bug:                      return "bug";
+            case Type::clip:                     return "clip";
+            case Type::clip_L:                   return "clip_L";
+            case Type::clip_L_50:                return "clip_L_50";
+            case Type::clip_R:                   return "clip_R";
+            case Type::clip_R_50:                return "clip_R_50";
+            case Type::clip_D:                   return "clip_D";
+            case Type::clip_D_50:                return "clip_D_50";
+            case Type::clip_LD:                  return "clip_LD";
+            case Type::clip_RD:                  return "clip_RD";
+            case Type::clip_ledge:               return "clip_ledge";
+            case Type::clip_ledge_L:             return "clip_ledge_L";
+            case Type::clip_ledge_R:             return "clip_ledge_R";
+            case Type::clip_ledge_L_50:          return "clip_ledge_L_50";
+            case Type::clip_ledge_R_50:          return "clip_ledge_R_50";
+            case Type::clip_U:                   return "clip_U";
+            case Type::clip_U_50:                return "clip_U_50";
+            case Type::clip_UD:                  return "clip_UD";
+            case Type::clip_LR:                  return "clip_LR";
+            case Type::coin:                     return "coin";
+            case Type::conduit_UD:               return "conduit_UD";
+            case Type::conduit_LR:               return "conduit_LR";
+            case Type::conduit_corner_UL:        return "conduit_corner_UL";
+            case Type::conduit_corner_UR:        return "conduit_corner_UR";
+            case Type::conduit_corner_DL:        return "conduit_corner_DL";
+            case Type::conduit_corner_DR:        return "conduit_corner_DR";
+            case Type::conduit_L_1x1_0:          return "conduit_L_1x1_0";
+            case Type::conduit_L_1x1_1:          return "conduit_L_1x1_1";
+            case Type::conduit_R_1x1_0:          return "conduit_R_1x1_0";
+            case Type::conduit_R_1x1_1:          return "conduit_R_1x1_1";
+            case Type::conduit_L_1x2_0:          return "conduit_L_1x2_0";
+            case Type::conduit_L_1x2_1:          return "conduit_L_1x2_1";
+            case Type::conduit_R_1x2_0:          return "conduit_R_1x2_0";
+            case Type::conduit_R_1x2_1:          return "conduit_R_1x2_1";
+            case Type::conduit_L_2x1_0:          return "conduit_L_2x1_0";
+            case Type::conduit_L_2x1_1:          return "conduit_L_2x1_1";
+            case Type::conduit_R_2x1_0:          return "conduit_R_2x1_0";
+            case Type::conduit_R_2x1_1:          return "conduit_R_2x1_1";
+            case Type::frog:                     return "frog";
+            case Type::grass_0:                  return "grass_0";
+            case Type::grass_0_L_1x1:            return "grass_0_L_1x1";
+            case Type::grass_0_R_1x1:            return "grass_0_R_1x1";
+            case Type::grass_0_L_2x1_0:          return "grass_0_L_2x1_0";
+            case Type::grass_0_L_2x1_1:          return "grass_0_L_2x1_1";
+            case Type::grass_0_R_2x1_0:          return "grass_0_R_2x1_0";
+            case Type::grass_0_R_2x1_1:          return "grass_0_R_2x1_1";
+            case Type::grass_1:                  return "grass_1";
+            case Type::grass_1_L_1x1:            return "grass_1_L_1x1";
+            case Type::grass_1_R_1x1:            return "grass_1_R_1x1";
+            case Type::grass_1_L_2x1_0:          return "grass_1_L_2x1_0";
+            case Type::grass_1_L_2x1_1:          return "grass_1_L_2x1_1";
+            case Type::grass_1_R_2x1_0:          return "grass_1_R_2x1_0";
+            case Type::grass_1_R_2x1_1:          return "grass_1_R_2x1_1";
+            case Type::grass_2:                  return "grass_2";
+            case Type::grass_2_L_1x1:            return "grass_2_L_1x1";
+            case Type::grass_2_R_1x1:            return "grass_2_R_1x1";
+            case Type::grass_2_L_2x1_0:          return "grass_2_L_2x1_0";
+            case Type::grass_2_L_2x1_1:          return "grass_2_L_2x1_1";
+            case Type::grass_2_R_2x1_0:          return "grass_2_R_2x1_0";
+            case Type::grass_2_R_2x1_1:          return "grass_2_R_2x1_1";
+            case Type::knight:                   return "knight";
+            case Type::level_center:             return "level_center";
+            case Type::level_edge:               return "level_edge";
+            case Type::level_L_0:                return "level_L_0";
+            case Type::level_R_0:                return "level_R_0";
+            case Type::logic_and_LR:             return "logic_and_LR";
+            case Type::logic_and_UD:             return "logic_and_UD";
+            case Type::logic_not_LR:             return "logic_not_LR";            
+            case Type::logic_not_UD:             return "logic_not_UD";
+            case Type::logic_or_UD:              return "logic_or_UD";
+            case Type::logic_or_LR:              return "logic_or_LR";
+            case Type::mole:                     return "mole";
+            case Type::particle_brick:           return "particle_brick";
+            case Type::particle_bubble:          return "particle_bubble";
+            case Type::particle_down_thrust:     return "particle_down_thrust";
+            case Type::particle_drop_blood:      return "particle_drop_blood";
+            case Type::particle_drop_hemolymph:  return "particle_drop_hemolymph";
+            case Type::particle_drop_rain:       return "particle_drop_rain";
+            case Type::particle_drop_water:      return "particle_drop_water";
+            case Type::particle_health:          return "particle_health";
+            case Type::particle_interact:        return "particle_interact";
+            case Type::particle_melee:           return "particle_melee";
+            case Type::particle_sense:           return "particle_sense";
+            case Type::particle_pebble:          return "particle_pebble";
+            case Type::particle_rock:            return "particle_rock";
+            case Type::player:                   return "player";
+            case Type::slope_L_1x1:              return "slope_L_1x1";
+            case Type::slope_R_1x1:              return "slope_R_1x1";
+            case Type::slope_L_2x1_0:            return "slope_L_2x1_0";
+            case Type::slope_L_2x1_1:            return "slope_L_2x1_1";
+            case Type::slope_R_2x1_0:            return "slope_R_2x1_0";
+            case Type::slope_R_2x1_1:            return "slope_R_2x1_1";
+            case Type::slope_U:                  return "slope_U";
+            case Type::sling:                    return "sling";
+            case Type::spawner_drop_rain:        return "spawner_drop_rain";
+            case Type::spring_U:                 return "spring_U";
+            case Type::track_trigger_UL:         return "track_trigger_UL";            
+            case Type::track_UD:                 return "track_UD";
+            case Type::track_LR:                 return "track_LR";
+            case Type::track_corner_UL:          return "track_corner_UL";
+            case Type::track_corner_UR:          return "track_corner_UR";
+            case Type::track_corner_DL:          return "track_corner_DL";
+            case Type::track_corner_DR:          return "track_corner_DR";
+            case Type::track_L_1x1_0:            return "track_L_1x1_0";
+            case Type::track_L_1x1_1:            return "track_L_1x1_1";
+            case Type::track_R_1x1_0:            return "track_R_1x1_0";
+            case Type::track_R_1x1_1:            return "track_R_1x1_1";
+            case Type::track_L_1x2_0:            return "track_L_1x2_0";
+            case Type::track_L_1x2_1:            return "track_L_1x2_1";
+            case Type::track_R_1x2_0:            return "track_R_1x2_0";
+            case Type::track_R_1x2_1:            return "track_R_1x2_1";
+            case Type::track_L_2x1_0:            return "track_L_2x1_0";
+            case Type::track_L_2x1_1:            return "track_L_2x1_1";
+            case Type::track_R_2x1_0:            return "track_R_2x1_0";
+            case Type::track_R_2x1_1:            return "track_R_2x1_1";
+            case Type::train_platform:           return "train_platform";
+            case Type::train_saw:                return "train_saw";
+            case Type::trigger_lever_off:        return "trigger_lever_off";
+            case Type::trigger_lever_on:         return "trigger_lever_on";
+            case Type::trigger_lever_off_ccw:    return "trigger_lever_off_ccw";
+            case Type::trigger_lever_on_ccw:     return "trigger_lever_on_ccw";
+            case Type::water_line:               return "water_line";
+            case Type::water_line_L:             return "water_line_L";
+            case Type::water_line_R:             return "water_line_R";
+            default:                             return "";
         }
     }
     U16 number_in_type(cType t) {
@@ -558,15 +589,16 @@ export namespace state {
         none = 0,
         attack,
         blocked, bounce,
-        carried, charge, climb,
+        carried, carry, charge, climb,
         dead, dive, duck,
         enter, exit,
         heal, hurt,
         idle,
+        left,
         jump,
         ledge,
         melee,
-        run,
+        right, run,
         shoot, stunned, swim, sling,
         wall_slide, wall_jump,
         tossed,
@@ -580,6 +612,7 @@ export namespace state {
             case Type::blocked:    return "blocked";
             case Type::bounce:     return "bounce";
             case Type::carried:    return "carried";
+            case Type::carry:      return "carry";
             case Type::charge:     return "charge";
             case Type::climb:      return "climb";
             case Type::dead:       return "dead";
@@ -590,9 +623,11 @@ export namespace state {
             case Type::heal:       return "heal";
             case Type::hurt:       return "hurt";
             case Type::idle:       return "idle";
+            case Type::left:       return "left";
             case Type::jump:       return "jump";
             case Type::ledge:      return "ledge";
             case Type::melee:      return "melee";
+            case Type::right:      return "right";
             case Type::run:        return "run";
             case Type::shoot:      return "shoot";
             case Type::stunned:    return "stunned";
@@ -699,12 +734,12 @@ export namespace sheet {
     }
     const std::string to_string(cType t) {
         switch (t) {
-        case Type::edit:         return "edit";         break;
-        case Type::game:         return "game";         break;
-        case Type::menu_options: return "menu_options"; break;
-        case Type::menu_start:   return "menu_start";   break;
-        case Type::overlay:      return "overlay";      break;
-        default:                 return "";             break;
+            case Type::edit:         return "edit";         break;
+            case Type::game:         return "game";         break;
+            case Type::menu_options: return "menu_options"; break;
+            case Type::menu_start:   return "menu_start";   break;
+            case Type::overlay:      return "overlay";      break;
+            default:                 return "";             break;
         }
     }
 }
@@ -724,10 +759,11 @@ export namespace start {
     }
     constexpr std::string to_string(cType type) {
         switch (type) {
-        case Type::center:  return "center";
-        case Type::L_0:     return "L_0";
-        case Type::R_0:     return "R_0";
-        default:            return ""; }
+            case Type::center: return "center";
+            case Type::L_0:    return "L_0";
+            case Type::R_0:    return "R_0";
+            default:           return "";
+        }
     }
 }
 
@@ -735,36 +771,40 @@ export namespace particle {
     enum class Type {
         none = 0,
         brick, bubble,
-        down_thrust, drop_blood, drop_water, dust, dust_wall,
+        down_thrust, drop_blood, drop_hemolymph, drop_rain, drop_water, dust, dust_wall,
         health, hit,
         interact,
         melee,
         pebble, 
         rock,
         sense,
+        target,
         trail_smoke,
         tile_line
     };
     using cType = const Type;
     constexpr std::string to_string(cType t) {
         switch (t) {
-        case Type::brick:       return "brick";
-        case Type::bubble:      return "bubble";
-        case Type::down_thrust: return "down_thrust";
-        case Type::drop_blood:  return "drop_blood";
-        case Type::drop_water:  return "drop_water";
-        case Type::dust:        return "dust";
-        case Type::dust_wall:   return "dust_wall";
-        case Type::health:      return "health";
-        case Type::hit:         return "hit";
-        case Type::interact:    return "interact";
-        case Type::melee:       return "melee";
-        case Type::pebble:      return "pebble";
-        case Type::rock:        return "rock";
-        case Type::sense:       return "sense";
-        case Type::trail_smoke: return "trail_smoke";
-        case Type::tile_line:   return "tile_line";
-        default:                return "";
+        case Type::brick:          return "brick";
+        case Type::bubble:         return "bubble";
+        case Type::down_thrust:    return "down_thrust";
+        case Type::drop_blood:     return "drop_blood";
+        case Type::drop_hemolymph: return "drop_hemolymph";
+        case Type::drop_rain:      return "drop_rain";
+        case Type::drop_water:     return "drop_water";
+        case Type::dust:           return "dust";
+        case Type::dust_wall:      return "dust_wall";
+        case Type::health:         return "health";
+        case Type::hit:            return "hit";
+        case Type::interact:       return "interact";
+        case Type::melee:          return "melee";
+        case Type::pebble:         return "pebble";
+        case Type::rock:           return "rock";
+        case Type::sense:          return "sense";
+        case Type::target:         return "target";
+        case Type::trail_smoke:    return "trail_smoke";
+        case Type::tile_line:      return "tile_line";
+        default:                   return "";
         }
     }
 }
@@ -824,7 +864,7 @@ struct Vec2 {
     bool operator ==(const T value)     const { return x == value and y == value; }
     template<typename T>
     bool operator !=(const T value)     const { return !operator==(value); }
-    bool operator <(const Vec2& other)  const { return x < other.x and y < other.y; }
+    bool operator <(const Vec2& other)  const { return y < other.y or x < other.x; }
 };
 
 export template<typename T> requires std::integral<T> or std::floating_point<T>
@@ -851,7 +891,7 @@ struct Vec3 {
     bool  operator ==(const T value)     const { return x == value and y == value and z == value; }
     template<typename T>
     bool  operator !=(const T value)     const { return !operator==(value); }
-    bool  operator  <(const Vec3& other) const { return x < other.x and y < other.y and z < other.z; }
+    bool  operator  <(const Vec3& other) const { return z < other.z or y < other.y or x < other.x; }
 };
 
 export using  Vec2I =       Vec2<I32>;
@@ -895,4 +935,4 @@ export struct Color {
         return *this;
     }
 };
-using cColor = const Color;
+export using cColor = const Color;

@@ -1,5 +1,5 @@
-module entity.particle.rock;
-import particle_system;
+module app.game.entity.particle.rock;
+import app.game.particle_spawn;
 
 namespace entity {
     void ParticleRock::state_idle(cF32 dt) {
@@ -16,9 +16,9 @@ namespace entity {
 
 
         m_radians = std::atan2f(velocity().y, velocity().x);
-        if (m_radians < 0.0F) m_radians += (2 * PI);
+        if (m_radians < 0.0F) m_radians += (2 * std::numbers::pi);
 
-        cF32 angle = m_radians * (180.0F / PI);
+        cF32 angle = m_radians * (180.0F / std::numbers::pi);
 
         //console::log("angle: ", angle, "\n");
 
@@ -41,9 +41,9 @@ namespace entity {
         }
 
         m_radians = std::atan2f(velocity().y, velocity().x);
-        if (m_radians < 0.0F) m_radians += (2 * PI);
+        if (m_radians < 0.0F) m_radians += (2 * std::numbers::pi);
 
-        cF32 degrees = m_radians * (180 / PI);
+        cF32 degrees = m_radians * (180 / std::numbers::pi);
 
         sprite::angle(m_sprite, degrees);
     }

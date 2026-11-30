@@ -1,13 +1,13 @@
 module;
 #include <SFML/Graphics.hpp>
 
-export module window;
-import console;
-//import line;
-//import sprite;
-import transform;
-import types;
-import shader;
+export module core.window;
+import core.console;
+//import core.line;
+//import core.sprite;
+import core.transform;
+import core.types;
+import core.shader;
 
 export class Window {
     RectU m_view = { 0, 0, 320, 180 };
@@ -21,7 +21,7 @@ export class Window {
 
 public:
     sf::RenderWindow m_sf_window;
-    Shader test_shader;
+    Shader m_screen_shader;
 
     Window() = delete;
     Window(cU16 w, cU16 h, cU8 scale, const char* title) {
@@ -34,7 +34,7 @@ public:
         m_sf_window = sf::RenderWindow(sf::VideoMode({ video_w, video_h }), title, sf::Style::Default, sf::State::Windowed);
         sf::View sf_view(sf::FloatRect{ {0.0F, 0.0F}, {(F32)(video_w), (F32)(video_h) } });
         m_sf_window.setView(sf_view);        
-        test_shader.load("res/shader/test.vert", "res/shader/test.frag");
+        m_screen_shader.load("res/shader/test.vert", "res/shader/test.frag");
     }
     
     bool is_open() const { return m_sf_window.isOpen(); }
@@ -63,8 +63,7 @@ public:
     void clear()   { m_sf_window.clear();   }
     void close()   { m_sf_window.close();   }
     void display() { 
-        test_shader.color(m_screen_color);
-
+        m_screen_shader.screen_color(m_screen_color);
         m_sf_window.display();
     }
     
@@ -74,16 +73,16 @@ public:
     void draw_line(sf::Vertex* vertices) {
         m_sf_window.draw(vertices, 4, sf::PrimitiveType::TriangleFan);
     }
+    void draw_sf_sprite(sf::Sprite& sf_sprite, const sf::Shader* sf_shader) {
+        sf::RenderStates states;
+        states.shader = sf_shader;
+        m_sf_window.draw(sf_sprite, states);
+    }
     void draw_sf_sprite(sf::Sprite& sf_sprite) {
         sf::RenderStates states;
-
-        test_shader.set_uniform("light_pos", Vec2F{ 150, 80 });
-        
-
-        states.shader = test_shader.get_sfml_shader();
-
-        
+        //m_screen_shader.color({ sf_sprite.getColor().r,sf_sprite.getColor().g, sf_sprite.getColor().b });
+        states.shader = m_screen_shader.get_sf_shader();
         m_sf_window.draw(sf_sprite, states);
-    }    
+    }
     std::optional<sf::Event> poll_event() { return m_sf_window.pollEvent(); }
 };

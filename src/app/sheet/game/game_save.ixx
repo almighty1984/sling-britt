@@ -1,7 +1,7 @@
-export module sheet.game.save;
+export module app.game.save;
 import std;
-import console;
-import types;
+import core.console;
+import core.types;
 
 static inline std::vector<std::filesystem::path>                s_visited_levels;
 static inline std::map<std::filesystem::path, std::vector<U16>> s_picked_coins;
@@ -72,17 +72,18 @@ export namespace sheet::game {
 
 
 
-    const std::string read_save(cU8 slot) {
-        std::ostringstream oss;
+    std::string read_save(cU8 slot) {
+        std::ostringstream oss{};
         oss << (int)slot;
-        std::ifstream in_file("res/save/" + oss.str() + ".bin", std::ios::in | std::ios::binary);
+        const std::filesystem::path save_path = "res/save/" + oss.str() + ".bin";
+        std::ifstream in_file(save_path, std::ios::in | std::ios::binary);
         if (!in_file.is_open()) {
             console::error("sheet::Game::read_save() can't open save ", oss.str(), "\n");
             return {};
         }
         char level_path[32]{};
         U8 num_visited_levels = 0;
-        in_file.read((I8*)level_path, sizeof(char) * 32);
+        in_file.read((I8*)level_path, sizeof(level_path));
         in_file.read((I8*)&num_visited_levels, sizeof(U8));
 
         console::log("state::game::read_save() level_path: ", level_path, "\n");
@@ -91,13 +92,23 @@ export namespace sheet::game {
 
 
         for (U8 i = 0; i < num_visited_levels; ++i) {
-            char visited_level_path[32] = { 0 };
-            in_file.read((I8*)visited_level_path, sizeof(char) * 32);
+            char visited_level_array[32]{0};
+            
 
-            //std::filesystem::path file_path = visited_level_path;
+            in_file.read((I8*)visited_level_array, sizeof(char) * 32);
 
-            //console::log("file_path: ", file_path, "\n");
-            add_visited_level(visited_level_path);
+            std::string visited_level_str = visited_level_array;
+            size_t end_pos = visited_level_str.find(".bin");
+
+            console::log("visited_level_str: ", visited_level_str, "\n");
+            if (end_pos != std::string::npos) {                
+                end_pos += 4;
+                visited_level_str.resize(end_pos);
+                //console::log("file_path: ", file_path, "\n");
+                //std::filesystem::path p = visited_level_path;
+                add_visited_level(visited_level_str);
+            }
+            console::log("visited_level_str: ", visited_level_str, "\n\n");
             
             //s_numVisitedScreensLevel = 0;
             //inFile.read((i8*)&s_numVisitedScreensLevel, sizeof(u8));
@@ -108,10 +119,10 @@ export namespace sheet::game {
             //}
             U8 num_picked_coins_in_level = 0;
             in_file.read((I8*)&num_picked_coins_in_level, sizeof(U8));
-            char picked_coin = 0;
+            U8 picked_coin = 0;
             for (U8 j = 0; j < num_picked_coins_in_level; ++j) {
                 in_file.read((I8*)&picked_coin, sizeof(U8));
-                s_current_level_path = visited_level_path;
+                s_current_level_path = visited_level_str;
                 add_picked_coin((int)picked_coin);
             }
         }
@@ -120,10 +131,11 @@ export namespace sheet::game {
         return std::string(level_path);
     }
     void write_save(cU8 slot) {
-        if (s_current_level_path.empty()) {
-            console::error("state::game::write_save() level_path empty!\n");
-            return;
+        char level_path[32] = "res/level/test.bin";
+        if (!s_current_level_path.empty()) {
+            s_current_level_path.string().copy(level_path, 32);
         }
+
         console::log("state::game::write_save() ", s_current_level_path.string(), "...");
 
         std::ofstream out_file("res/save/0.bin", std::ios::out | std::ios::binary);
@@ -132,10 +144,7 @@ export namespace sheet::game {
             return;
         }
         
-        char save_path[32]{};
-        s_current_level_path.string().copy(save_path, 32);
-
-        out_file.write((I8*)save_path, sizeof(char) * 32);
+        out_file.write((I8*)level_path, sizeof(char) * 32);
 
         console::log("visited levels size: ", s_visited_levels.size(), "\n");
 
@@ -144,9 +153,21 @@ export namespace sheet::game {
 
 
         for (auto& visited_level_path : s_visited_levels) {
-            const char* visited_level_path_c_str = visited_level_path.string().c_str();
+            //const char* visited_level_path_c_str = visited_level_path.string().c_str();
+            //out_file << visited_level_path.string().c_str();
 
-            out_file.write((I8*)visited_level_path_c_str, sizeof(U8) * 32);
+            std::string visited_level_str = visited_level_path.string();
+            size_t end_pos = visited_level_str.find(".bin");
+            console::log("visited_level_str: ", visited_level_str, "\n");
+            if (end_pos == std::string::npos) {
+                console::error("sheet::game::write_save() invalid visited level\n");
+                break;
+            }
+            end_pos += 4;
+            visited_level_str.resize(end_pos);                
+            
+
+            out_file.write((I8*)visited_level_str.c_str(), sizeof(U8) * 32);
 
             cU8 num_picked_coins_in_level = (U8)s_picked_coins[visited_level_path].size();
 
@@ -161,11 +182,6 @@ export namespace sheet::game {
             out_file.write((I8*)temp_array, sizeof(U8) * (num_picked_coins_in_level));
             delete[] temp_array;
         }
-
-
-
-
-
 
         console::log("done.\n");
     }

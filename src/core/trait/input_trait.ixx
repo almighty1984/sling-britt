@@ -1,6 +1,6 @@
-export module input.trait;
-import input;
-import types;
+export module core.trait.input;
+import core.input;
+import core.types;
 
 export namespace input {
     class Trait {

@@ -1,11 +1,12 @@
-module entity.bug;
+module app.game.entity.bug;
 
 namespace entity {
     void Bug::state_bounce(cF32 dt) {
         if (m_is_first_state_update) {
             m_is_first_state_update = false;
-            /*sound::position(sound("bounce"), { position().x - app::config::extent().x / 2.0F, position().y - app::config::extent().y / 2.0F });
-            sound::play(sound("bounce"));*/
+            sound::position(sound("bounce"), { position().x - app::config::extent().x / 2.0F,
+                                               position().y - app::config::extent().y / 2.0F });
+            sound::play(sound("bounce"));
 
             reset_anim("bounce");
         }

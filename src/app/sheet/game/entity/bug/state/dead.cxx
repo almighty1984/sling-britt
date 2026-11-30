@@ -1,4 +1,4 @@
-module entity.bug;
+module app.game.entity.bug;
 
 namespace entity {
     void Bug::state_dead(cF32 dt) {
@@ -26,11 +26,8 @@ namespace entity {
 
             sound_position("dead", { position().x - app::config::extent().x / 2.0F, position().y - app::config::extent().y / 2.0F });
             sound_play("dead");
-
-            if (m_parent) {
-                m_parent->is_carrying(false);
-                m_parent = nullptr;
-            }
+            
+            m_parent = nullptr;
         }        
         velocity({});
         move_velocity({});

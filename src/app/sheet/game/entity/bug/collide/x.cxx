@@ -1,21 +1,22 @@
-module entity.bug;
-import aabb;
-import console;
-import sound;
-import particle_system;
+module app.game.entity.bug;
+import app.game.aabb;
+import core.console;
+import core.sound;
+import app.game.particle_spawn;
 
 namespace entity {
     void Bug::collide_x(aabb::cInfo our, aabb::cInfo other) {
         if (is_dead() or !other.owner or other.owner->is_dead()) return;
 
-        cType other_type = other.owner->type();
-
-        aabb::cName other_name = aabb::name(other.id);
 
         cVec2F our_UL = aabb::UL(our.id);
         cVec2F our_DR = aabb::DR(our.id);
-        cVec2F other_UL = aabb::UL(other.id);
-        cVec2F other_DR = aabb::DR(other.id);
+
+        cType        other_type  = other.owner->type();
+        aabb::cName  other_name  = aabb::name(other.id);
+        state::cType other_state = other.owner->state();
+        cVec2F       other_UL    = aabb::UL(other.id);
+        cVec2F       other_DR    = aabb::DR(other.id);
 
 
         //if (is_clip(other_type) or
@@ -32,7 +33,8 @@ namespace entity {
         if (m_state == state::Type::carried) {
             if (other_type == Type::spring_U) return;
 
-            if (is_clip(other_type) or
+            if (is_arch(other_type) or
+                is_clip(other_type) or
                 other_type == Type::brick or
                 other_type == Type::bug                
                 ) {
@@ -71,12 +73,14 @@ namespace entity {
                 case Type::clip_R:
                 case Type::clip_R_50:
                 case Type::clip_ledge:
-                case Type::clip_ledge_L_50: 
+                case Type::clip_ledge_L:
+                case Type::clip_ledge_R:
+                case Type::clip_ledge_L_50:
                 case Type::clip_ledge_R_50: {
                     position_add_x(-overlap_x);
 
                     m_force.x = 0.0F;
-                    velocity_x(velocity().x * -1.0F);
+                    velocity_x(our_velocity.x * -1.0F);
 
                     if (other_type == Type::clip_L or
                         other_type == Type::clip_L_50 or
@@ -110,8 +114,8 @@ namespace entity {
             if (is_arch(other_type) or
                 other_type == Type::brick or
                 other_type == Type::clip  or
-                ((other_type == Type::clip_L or other_type == Type::clip_LD or other_type == Type::clip_ledge_L_50) and our_velocity.x > 0.0F) or
-                ((other_type == Type::clip_R or other_type == Type::clip_RD or other_type == Type::clip_ledge_R_50) and our_velocity.x < 0.0F) or
+                ((other_type == Type::clip_L or other_type == Type::clip_LD or other_type == Type::clip_ledge_L or other_type == Type::clip_ledge_L_50) and our_velocity.x > 0.0F) or
+                ((other_type == Type::clip_R or other_type == Type::clip_RD or other_type == Type::clip_ledge_R or other_type == Type::clip_ledge_R_50) and our_velocity.x < 0.0F) or
                 other_type == Type::clip_ledge) {
                 console::log(class_name(), " collide_x() tossed ", to_string(other_type), "\n");
                 if (!is_hurting()) {
@@ -122,7 +126,8 @@ namespace entity {
                     position_add_x(-overlap_x);
                     //velocity_x(other_velocity.x * 0.9F);
                     //other.owner->velocity_x(our_velocity.x * 0.9F);
-                    velocity_x(0.0F);
+                    //velocity_x(0.0F);
+                    velocity_x(our_velocity.x * -0.5F);
                     
                     cVec2F hit_pos = { (our_UL.x < other_UL.x ? other_UL.x : other_DR.x) - 8.0F,
                                        (our_UL.y < other_UL.y ? other_UL.y : other_DR.y) - 8.0F };
@@ -168,17 +173,29 @@ namespace entity {
                 break;
             }
             case Type::bug: {
-                if (m_state == state::Type::upended or m_state == state::Type::bounce) {
-                    if (other_velocity.y > 1.0F) {
-                        m_state = state::Type::upended;
-                        m_next_state = state::Type::bounce;
-                        return;
-                    }
-                }
                 position_add_x(-overlap_x);
-                velocity_x(velocity().x * -1.0F);
-                move_velocity_x(0.0F);
-                sprite_is_leftward(!sprite_is_leftward());
+                if (m_state == state::Type::upended or m_state == state::Type::bounce) {
+                    if (other_state == state::Type::upended or other_state == state::Type::bounce) {
+                        
+                        //position_add_x(-overlap_x);
+                        if (std::abs(our_velocity.x) > std::abs(other_velocity.x)) {
+                            other.owner->velocity_x(our_velocity.x * 0.9F);
+                        } else {
+                            velocity_x(other_velocity.x * 0.9F);
+                        }
+                        return;
+                    }                    
+                }
+                if (m_state == state::Type::tossed) {
+                    velocity_x(other_velocity.x * -0.5F);
+                    other.owner->velocity_x(our_velocity.x * 0.5F);
+                    hurt(other.owner);
+                    other.owner->hurt(this);
+                } else {
+                    velocity_x(our_velocity.x * -1.0F);
+                    move_velocity_x(0.0F);
+                    sprite_is_leftward(!sprite_is_leftward());
+                }
                 break;
             }
             case Type::brick: {
@@ -513,6 +530,18 @@ namespace entity {
             }
             case Type::spring_U: {
                 collide_y(our, other);
+                break;
+            }
+            case Type::train_saw: {
+                position_add_x(-overlap_x);
+                cVec2F aabb_vel = aabb::velocity(other.id);
+                velocity(other_velocity + aabb_vel - our_velocity);
+                console::log(class_name(), "::collide_x() time left alive: ", other.owner->time_left_alive(), "\n");
+                if (other.owner->time_left_alive() > 0) {
+                    hurt(other.owner);
+                } else {
+                    health_amount_add(-4.0F);
+                }                
                 break;
             }
             case Type::water_line_L:

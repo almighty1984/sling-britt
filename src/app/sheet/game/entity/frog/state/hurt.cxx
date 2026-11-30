@@ -1,4 +1,4 @@
-module entity.frog;
+module app.game.entity.frog;
 
 namespace entity {
     void Frog::state_hurt(cF32 dt) {
@@ -6,13 +6,12 @@ namespace entity {
             m_is_first_state_update = false;
             reset_anim("hurt");
             for (auto& i : m_aabbs) {
-                if (aabb::name(i) == aabb::Name::body) {
-                    aabb::is_active(i, true);
-                } else {
-                    aabb::is_active(i, false);
-                }
+                aabb::is_active(i, aabb::name(i) == aabb::Name::body or aabb::name(i) == aabb::Name::bone);
             }
-            m_sensed_state = state::Type::idle;
+            m_sensed_state = state::Type::idle;            
+        }
+        if (m_is_on_ground) {
+            deceleration(start_deceleration());
         }
 
         set_anim("hurt");
@@ -26,8 +25,7 @@ namespace entity {
         
         
         if (/*anim()->is_last_frame() and*/ m_is_on_ground and m_next_state != m_sensed_state) {
-            //console::log("is last frame: ", anim()->is_last_frame(), "\n");
-
+            
             for (auto& i : m_sensed) {
                 if (!i or i->is_dead()) continue;
                 if (m_is_on_ground and (i->type() == Type::brick or

@@ -1,8 +1,8 @@
-module sheet.edit;
-import console;
-import transform;
-import sprite;
-import types;
+module app.edit;
+import core.console;
+import core.transform;
+import core.sprite;
+import core.types;
 
 namespace sheet {
     bool Edit::load_types_from_text_file(const std::filesystem::path& path) {

@@ -1,16 +1,19 @@
-export module sheet.overlay;
-import sheet;
-import console;
-import bitmap_text;
-import input;
-import line;
-import transform;
-import sprite;
-import sheet.game.save;
+export module app.overlay;
+import core.sheet;
+import core.console;
+import core.bitmap_text;
+import core.input;
+import core.line;
+import core.transform;
+import core.sprite;
+import app.game.save;
 import std;
 
 export namespace sheet {
     class Overlay : public Object {
+        static constexpr F32 CONSOLE_HALF_DOWN = -416.0F;
+        static constexpr F32 CONSOLE_FULL_DOWN = -336.0F;
+
         BitmapText m_fps_text,
                    m_console_input_text;
 
@@ -18,7 +21,7 @@ export namespace sheet {
             m_console_transform = -1;
 
         F32 m_console_up_y   = -512.0F,
-            m_console_down_y = -336.0F;
+            m_console_down_y = CONSOLE_HALF_DOWN;
 
         F32 m_console_y     = 0.0F,
             m_console_vel_y = 0.0F;
@@ -26,7 +29,7 @@ export namespace sheet {
         U16 m_console_max_lines = 35;
 
         std::deque<std::unique_ptr<BitmapText>> m_console_lines;
-        bool m_is_console_down = false;
+        
         std::string m_prev_log;        
 
         U8 m_time_left_to_update_console = 5;
@@ -36,7 +39,7 @@ export namespace sheet {
 
     public:
         Overlay(cU16 window_w, cU16 window_h) {
-            m_type = m_transition_to = m_transition_from = Type::overlay;
+            m_type = m_to = m_from = Type::overlay;
             m_input = input::make();
 
             m_console_transform = transform::make();
@@ -76,23 +79,6 @@ export namespace sheet {
         void update_console_lines();
         void handle_console_input();
 
-        void update(cF32 ts);
-        void draw(std::unique_ptr<Window>& window, cU8 layer) override {
-            //console::log("fps text layer: ", (int)m_fps_text.layer, " ", (int)layer, "\n");
-            sprite::draw(window, m_console_bg_sprite);
-            if (m_fps_text.layer() == layer) {
-                m_fps_text.draw(window);
-            }
-
-
-            for (auto& i : m_console_lines) {
-                if (i->layer() == layer) {
-                    i->draw(window);
-                }
-            }
-            if (m_console_input_text.layer() == layer) {
-                m_console_input_text.draw(window);
-            }
-        }
+        void update(cF32 ts);        
     };
 }

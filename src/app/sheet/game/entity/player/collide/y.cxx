@@ -1,38 +1,36 @@
-module entity.player;
+module app.game.entity.player;
 import app.config;
-import camera;
-import console;
-import particle_system;
+import app.game.camera;
+import core.console;
+import app.game.particle_spawn;
 
 namespace entity {
     void Player::collide_y(aabb::cInfo our, aabb::cInfo other) {
-        if (other.owner->parent() == this) return;
-
-        cVec2F our_UL = aabb::UL(our.id);
-        cVec2F our_DR = aabb::DR(our.id);
-        cVec2F our_center = aabb::center(our.id);
-        cVec2F other_UL = aabb::UL(other.id);
-        cVec2F other_DR = aabb::DR(other.id);
-        cVec2F other_center = aabb::center(other.id);
-
-        cVec2F our_extent = { our_DR.x - our_UL.x, our_DR.y - our_UL.y };
-        cVec2F other_extent = { other_DR.x - other_UL.x, other_DR.y - other_UL.y };
-        /*if (velocity().y > 0.0F and our_DR.y - 4.0F - velocity().y > other_UL.y) {
-            return;
-        }*/
-        cVec2F other_velocity = other.owner->velocity() + other.owner->move_velocity();
-        cVec2F our_velocity = velocity() + move_velocity();
-
-        cType other_type = other.owner->type();
-
+        if (m_state == state::Type::carry and other.owner->parent() == this) return;
+        if (time_left_colliding_with(other.owner) > 0) return;
+        cType       other_type     = other.owner->type();
+        if (time_left_colliding_with_type(other_type) > 0) return;
+        cVec2F      other_UL = aabb::UL(other.id);
+        cVec2F      other_DR = aabb::DR(other.id);
+        cVec2F      other_center = aabb::center(other.id);
+        cVec2F      other_extent = { other_DR.x - other_UL.x, other_DR.y - other_UL.y };
+        cVec2F      other_velocity = other.owner->velocity() + other.owner->move_velocity();
+        aabb::cName other_name = aabb::name(other.id);
         //console::log(to_string(other_type), "\n");
-        aabb::cName   other_name = aabb::name(other.id);
-        aabb::cName   our_name = aabb::name(our.id);
+
+        cVec2F      our_UL       = aabb::UL(our.id);
+        cVec2F      our_DR       = aabb::DR(our.id);
+        cVec2F      our_center   = aabb::center(our.id);
+        cVec2F      our_extent   = { our_DR.x - our_UL.x, our_DR.y - our_UL.y };
+        cVec2F      our_velocity = velocity() + move_velocity();
+        aabb::cName our_name     = aabb::name(our.id);
 
         state::cType other_state = other.owner->state();
 
-
-        if (time_left_colliding_with(other_type) > 0) return;
+        if (m_state == state::Type::run and is_slope(other_type) and our_name != aabb::Name::bone) {
+            return;
+        }
+        
 
         //if (other_UL.y < our_UL.y and velocity().y >= 0.0F or
             //other_UL.y > our_UL.y and velocity().y <= 0.0F) return;
@@ -42,6 +40,20 @@ namespace entity {
         bool is_shoot_direction_locked_and_away = m_state == state::Type::shoot and
                                                           (other_UL.x < our_UL.x and !sprite_is_leftward() or
                                                            other_DR.x > our_DR.x and sprite_is_leftward());
+
+        if (is_slope(other_type)) {
+            if (our_velocity.y > 0.0F and other_UL.y > our_UL.y) {
+                m_near_object_D = other.owner;
+            }
+            if (our_name != aabb::Name::bone and our_name != aabb::Name::swim_bone) {
+                return;
+            }
+        }
+        if (is_arch(other_type)) {
+            if (our_name != aabb::Name::bone and our_name != aabb::Name::swim_bone) {
+                return;
+            }
+        }
 
         //console::log(class_name(), "::collide_y() type: ", to_string(other_type), " bounce time: ", (I32)m_time_left_bouncing, "\n");
 
@@ -92,10 +104,11 @@ namespace entity {
         }
 
         if ((m_state == state::Type::run or m_state == state::Type::shoot) and our_UL.y < other_UL.y) {
-            if (!m_is_on_ground and !m_is_on_slope and velocity().y > 1.0F and
+            if (!m_is_on_ground and !m_is_on_slope and velocity().y > 2.0F and
                 (is_clip(other_type) or
                     is_slope(other_type))
                 ) {
+                m_is_on_ground = true;
                 particle::spawn({ .parent = this,
                                   .type = particle::Type::dust,
                                   .position = Vec2F{ our_UL.x + 8.0F, other_UL.y },
@@ -175,15 +188,28 @@ namespace entity {
                     console::log(class_name(), "::collide_y() swim arch\n");
 
                     switch (other_type) {
-                        case Type::arch_L_1x1:   position_add({ -0.5F, 0.0F }); break;
-                        case Type::arch_R_1x1:   position_add({  0.5F, 0.0F }); break;
+                        case Type::arch_L_1x1:
+                            position_add_x(-0.50F);
+                            velocity_add_x(-0.05F);
+                            break;
+                        case Type::arch_R_1x1:
+                            position_add_x( 0.50F);
+                            velocity_add_x( 0.05F);
+                            break;
                         case Type::arch_L_2x1_0:
-                        case Type::arch_L_2x1_1: position_add({ -0.5F, 0.0F }); break;
+                        case Type::arch_L_2x1_1:
+                            position_add_x(-0.50F);
+                            velocity_add_x(-0.05F);
+                            break;
                         case Type::arch_R_2x1_0:
-                        case Type::arch_R_2x1_1: position_add({  0.5F, 0.0F }); break;
+                        case Type::arch_R_2x1_1:
+                            position_add_x( 0.50F);
+                            velocity_add_x( 0.05F);
+                            break;
                     }
 
-                    position_add({ 0.0F, 0.5F });
+                    position_add_y(0.50F);
+                    velocity_add_y(0.05F);
 
                     if (!is_bouncing()) {
                         return;
@@ -202,15 +228,21 @@ namespace entity {
                 position_add_y(-overlap_y);
                 velocity_y(std::abs(velocity().y) * 0.75F);
 
+                if (velocity().y > 3.0F) velocity_y(3.0F);
+
+                console::log(class_name(), "::collide_y() velocity y: ", velocity().y, "\n");
+
                 if (other_type == Type::arch_L_1x1) {
-                    velocity_add({ -velocity().y, 0.0F });
+                    velocity_add_x( -velocity().y );
                 } else if (other_type == Type::arch_R_1x1) {
-                    velocity_add({ velocity().y, 0.0F });
+                    velocity_add_x( velocity().y );
                 } else if (other_type == Type::arch_L_2x1_0 or other_type == Type::arch_L_2x1_1) {
-                    velocity_add({ velocity().y * -0.5F, 0.0F });
+                    velocity_add_x( velocity().y * -0.5F );
                 } else if (other_type == Type::arch_R_2x1_0 or other_type == Type::arch_R_2x1_1) {
-                    velocity_add({ velocity().y * 0.5F, 0.0F });
+                    velocity_add_x( velocity().y * 0.5F );
                 }
+                if      (velocity().x < 0.0F and velocity().x < -3.0F) velocity_x(-3.0F);
+                else if (velocity().x > 0.0F and velocity().x >  3.0F) velocity_x( 3.0F);
                 break;
             }
             /*case Type::slope_L_1x1:
@@ -234,7 +266,29 @@ namespace entity {
                     position_add({ 0.0F, -0.5F });
                 }
                 break;
-            }*/            
+            }*/
+            case Type::bee_hive: {
+                position_add_y(-overlap_y);
+                position_add(-our_velocity);
+                console::log(class_name(), "::collide_y() ", our_velocity.x, " ", our_velocity.y, "\n");
+                
+                other.owner->hurt(this);
+
+                if (our_UL.y < other_UL.y) {
+                    console::log(class_name(), "::collide_y() bee hive below\n");
+                    velocity({ our_velocity.x * 0.75F, -our_velocity.y * 0.25F - 4.0F });
+                } else {
+                    velocity_x(our_velocity.x);
+                    velocity_y(-our_velocity.y * 0.75F);
+                }
+
+                reset_anim("jump_spin");
+                m_is_down_thrusting = false;
+                m_is_on_ground = false;
+                m_is_on_slope = false;
+                m_num_jumps = 1;
+                break;
+            }
             case Type::brick: {
                 /*if (velocity().y < 0.0F and our_UL.y < other_DR.y - 2.0F or velocity().y > 0.0F and our_DR.y > other_UL.y + 2.0F) {
                     collide_x(our, other);
@@ -245,13 +299,14 @@ namespace entity {
                         other.owner->hurt(this);
                         return;
                     }
-                    other.owner->weight(2.0F);
+                    //other.owner->weight(2.0F);
                     m_is_on_ground = true;
-                    move_velocity(other_velocity);
+                    move_velocity_x(other_velocity.x);
+                    move_velocity_y(0.0F);
                     velocity_y(0.0F);
                     position_add_y(-overlap_y);
 
-                    console::log(class_name(), "::collide_y() ", other_velocity.x, " ", other_velocity.y, "\n");
+                    //console::log(class_name(), "::collide_y() ", other_velocity.x, " ", other_velocity.y, "\n");
                 }
                 /*if (our_DR.y < other_UL.y + 2.0F and velocity().y > 0.0F) {
                     velocity_y(0.0F);
@@ -262,18 +317,68 @@ namespace entity {
                 break;
             }
             case Type::bridge: {
-                if (our_velocity.y < 0.0F) return;
+                if (our_velocity.y < 0.0F or our_UL.y + our_extent.y / 2.0F > other_UL.y) return;
                 if (is_pressed(key_down) and is_pressed(key_jump)) {
                     lock(key_down);
                     lock(key_jump);
-                    time_left_colliding_with(other_type, 20);
+                    time_left_colliding_with_type(other_type, 20);
                     m_is_on_ground = false;
                     set_anim("fall");
                     console::log(class_name(), "::collide_y() drop from bridge\n");
-                }                
-                position_add_y(-overlap_y);
-                velocity_y(0.0F);
+                }
+                //console::log(class_name(), "::collide_y() bridge children: ", other.owner->num_children(), "\n");
+                //console::log(class_name(), "::collide_y() bridge roots: ", other.owner->num_roots(), "\n");
+                //console::log("position_on_level: ", other.owner->position_on_level().x, " ", other.owner->position_on_level().y, "\n");
+                //console::log("is near wall: ", other.owner->is_near_wall_L(), " ", other.owner->is_near_wall_R(), "\n");
+                //position_add_y(-overlap_y);
+                
+                
+                //console::log(class_name(), "::collide_y() radians: ", other.owner->radians(), "\n");
+                //m_radians = other.owner->radians();// +(sprite_is_leftward() ? std::numbers::pi : 0.0F);
+                
+                //sprite_angle(m_radians * (180.0 / std::numbers::pi));
+                //console::log(class_name(), "::collide_y() force y: ", force().y, "\n");
+
+                //console::log(class_name(), "::collide_y() weight: ", m_weight, "\n");
+
+                //F32 bridge_force_y = other.owner->force().y;
+                //if (bridge_force_y < 0.1F) {
+                //    bridge_force_y = 0.1F;
+                //}
+                //if (bridge_force_y > 1.0F) {
+                //    bridge_force_y = 1.0F;
+                //}
+                //console::log("bridge force y: ", bridge_force_y, "\n");
+
+                //F32 dec_y = (bridge_force_y / our_velocity.y);
+                //if (dec_y == 0.0F)
+                //    dec_y = 0.1F;
+                //if (dec_y > 1.0F)
+                //    dec_y = 1.0F;
+                
+                //velocity_y(our_velocity.y * dec_y);
+
+                //console::log("vel y: ", velocity().y, " decreased by : ", dec_y, "\n");
+
+                //velocity_y(our_velocity.y * 0.95F);
+                //velocity_y(0.0F);
+
+                m_force.y = (m_config.weight() + our_velocity.y * m_config.weight()) * 1.0F;
+
+                //console::log(class_name(), "::collide_y() force y: ", m_force.y, "\n");
+
+                position_add_y(-overlap_y * 0.1F);
+                velocity_y(our_velocity.y * 0.5F);
+
+                move_velocity({});
                 m_is_on_ground = true;
+                m_is_on_slope = true;
+
+                //if (m_near_object_D != this) {
+                    //m_force.y *= 0.5F;
+                //}
+
+                m_near_object_D = other.owner;
                 break;
             }
             case Type::bug: {
@@ -306,7 +411,7 @@ namespace entity {
 
                 if (our_velocity.y > 2.0F and m_time_left_bouncing == 0 and
                     (other_state == state::Type::upended or other_state == state::Type::bounce)) {
-                    position_add_y(-overlap_y);
+                    position_add_y(-overlap_y - 2.0F);
                     console::log("Player::collide_y() bug vel: ", velocity().y, "\n");
                     max_velocity_y(10.0F);
                     velocity_y(-5.0F - velocity().y / 4.0F);
@@ -319,6 +424,7 @@ namespace entity {
                     m_time_left_bouncing = m_config.time_to_bounce();
 
                     other.owner->hurt(this);
+                    other.owner->state(state::Type::upended);
                     other.owner->next_state(state::Type::bounce);
                     return;
                 }
@@ -342,6 +448,7 @@ namespace entity {
                     }
                 }
 
+
                 position_add_y(-overlap_y);
 
                 if (m_state == state::Type::swim and !is_bouncing()) {                    
@@ -350,7 +457,8 @@ namespace entity {
                     return;
                 }
 
-                if (velocity().y > 0.0F and our_UL.y < other_UL.y) {
+
+                if (our_velocity.y > 0.0F and our_DR.y < other_UL.y + other_extent.y / 2.0F) {
                     if (m_is_down_thrusting) {
                         spawn_down_thrust(position() + Vec2F{ 8.0F, 8.0F },
                                           Vec2F{ -3.0F, 0.0F },
@@ -361,7 +469,7 @@ namespace entity {
                     move_velocity_x(0.0F);
                     velocity_y(0.0F);
                     move_velocity_y(0.0F);
-                } else {
+                } else if (our_velocity.y < 0.0F and our_UL.y + our_extent.y / 2.0F > other_UL.y) {                    
                     velocity_y(std::abs(velocity().y) * 0.75F);
                 }
                 break;
@@ -410,10 +518,13 @@ namespace entity {
                 break;
             }
             case Type::clip_ledge:
+            case Type::clip_ledge_L:
+            case Type::clip_ledge_R:
             case Type::clip_ledge_L_50: 
             case Type::clip_ledge_R_50: {
+                if (other_name == aabb::Name::body) return;
                 if (our_UL.y > other_UL.y and (m_is_on_ground or m_state == state::Type::climb or m_state == state::Type::duck)) {
-                    if (!is_shoot_direction_locked_and_away) {
+                    if (!is_shoot_direction_locked_and_away and other_name != aabb::Name::up) {
                         m_next_state = state::Type::duck;
                         m_time_left_rising = m_config.time_to_rise();
                         return;
@@ -498,23 +609,34 @@ namespace entity {
 
                 if (our_UL.y < other_UL.y + other_extent.y / 2.0F and our_velocity.y > 0.0F) {
                     position_add_y(-overlap_y);
+                    move_velocity(other_velocity);
+                    
+                    if (m_state != state::Type::carry and                        
+                        (m_is_down_thrusting or our_velocity.y > 2.5F)) {
+                        //console::log(class_name(), "::collide_y() frog below\n");
 
-                    //console::log(class_name(), "::collide_y() frog below\n");
-                    if (our_velocity.y >= 6.0F) {
                         other.owner->hurt(this);
 
+                        //m_saved_state = m_state;
+                        //m_next_state = state::Type::run;
+
+                        
                         reset_anim("jump_spin");
+
                         m_is_down_thrusting = false;
                         m_is_on_ground = false;
                         m_is_on_slope = false;
                         m_num_jumps = 1;
-                        //velocity_y(velocity().y * -0.9F);
-                        velocity_y(velocity().y * -0.7F);
-                    } else {
-                        m_is_on_ground = true;
-                        m_is_on_slope = false;
-                        //velocity_y(0.2F);
-                        move_velocity(other_velocity);
+
+                        velocity_y(our_velocity.y * -1.0F);
+                        if (velocity().y < -5.0F) {
+                            velocity_y(-5.0F);
+                        }
+                    }
+                    else {
+                        other.owner->add_input(this);
+                        velocity_y(0.0F);
+                        m_is_on_ground = true;                        
                     }
                 } else {
                     //console::log(class_name(), "::collide_y() frog above\n");
@@ -556,7 +678,7 @@ namespace entity {
                     max_velocity_y(10.0F);
                     velocity_y(-7.0F);
 
-                    m_is_carrying or m_state == state::Type::shoot ? reset_anim("jump") : reset_anim("jump_spin");
+                    is_carrying() or m_state == state::Type::shoot ? reset_anim("jump") : reset_anim("jump_spin");
 
                     m_is_down_thrusting = false;
                     m_is_on_ground = false;
@@ -656,15 +778,17 @@ namespace entity {
             }
             case Type::slope_L_1x1: {
                 //if (velocity().y < 0.0F) return;
-                position_add_y(-overlap_y);
 
                 if (m_state == state::Type::swim) {
-                    if (velocity().y > 0.0F and std::abs(velocity().x) < velocity().y) {
-                        velocity_x(-velocity().y * 0.5F);
-                        velocity_y(velocity().y * 0.95f);
-                    }
+                    position_add_x(-0.5F);
+                    position_add_y(-0.5F);
+                    velocity_add_x(-0.05F);
+                    velocity_add_y(-0.05F);
                     return;
                 }
+                
+                position_add_y(-overlap_y);
+
                 if (velocity().x > max_velocity().x * 0.7F) {
                     velocity_x(max_velocity().x * 0.7F);
                 }
@@ -686,15 +810,17 @@ namespace entity {
             }
             case Type::slope_R_1x1: {
                 //if (velocity().y < 0.0F) return;
-                position_add_y(-overlap_y);
 
                 if (m_state == state::Type::swim) {
-                    if (velocity().y > 0.0F and std::abs(velocity().x) < velocity().y) {
-                        velocity_x(velocity().y * 0.5F);
-                        velocity_y(velocity().y * 0.95f);
-                    }
+                    position_add_x(0.5F);
+                    position_add_y(-0.5F);
+                    velocity_add_x(0.05F);
+                    velocity_add_y(-0.05F);
                     return;
                 }
+                
+                position_add_y(-overlap_y);
+
                 if (velocity().x < -max_velocity().x * 0.7F) {
                     velocity_x(-max_velocity().x * 0.7F);
                 }
@@ -717,15 +843,17 @@ namespace entity {
             case Type::slope_L_2x1_0:
             case Type::slope_L_2x1_1: {
                 //if (velocity().y < 0.0F) return;
-                position_add_y(-overlap_y);
 
                 if (m_state == state::Type::swim) {
-                    if (velocity().y > 0.0F and std::abs(velocity().x) < velocity().y) {
-                        velocity_x(velocity().y * -0.5F);
-                        velocity_y(velocity().y * 0.95f);
-                    }
+                    position_add_x(-0.5F);
+                    position_add_y(-0.5F);
+                    velocity_add_x(-0.05F);
+                    velocity_add_y(-0.05F);
                     return;
                 }
+                
+                position_add_y(-overlap_y);
+
                 if (velocity().x > max_velocity().x * 0.9F) {
                     velocity_x(max_velocity().x * 0.9F);
                 }
@@ -748,15 +876,17 @@ namespace entity {
             case Type::slope_R_2x1_0:
             case Type::slope_R_2x1_1: {
                 //if (velocity().y < 0.0F) return;
-                position_add_y(-overlap_y);
 
                 if (m_state == state::Type::swim) {
-                    if (velocity().y > 0.0F and std::abs(velocity().x) < velocity().y) {
-                        velocity_x(velocity().y * 0.5F);
-                        velocity_y(velocity().y * 0.95F);
-                    }
+                    position_add_x( 0.5F);
+                    position_add_y(-0.5F);
+                    velocity_add_x( 0.05F);
+                    velocity_add_y(-0.05F);
                     return;
                 }
+
+                position_add_y(-overlap_y);
+
                 if (velocity().x < -max_velocity().x * 0.9F) {
                     velocity_x(-max_velocity().x * 0.9F);
                 }
@@ -777,14 +907,24 @@ namespace entity {
                 break;
             }
             case Type::spring_U: {
+                //if (our_velocity.y < 0.0F) return;
+                if (other_name == aabb::Name::down) {
+                    position_add_y(-overlap_y);
+                    m_is_on_ground = true;
+                    move_velocity({});
+                    return;
+                }
+
+                //if (our_velocity.y < 10.0F and our_DR.y < other_UL.y + 4.0F) return;
+
                 //if (!m_is_down_thrusting and our_DR.y < other_UL.y + 4.0F) return;
                 //if (velocity().y < 0.0F) return;                
                 //position_add_y(-overlap_y);
-                position_y(other_UL.y - our_extent.y);
+                position_y(other_UL.y - our_extent.y - 2.0F);
                 max_velocity_y(10.0F);
 
                 if (m_state == state::Type::swim) {
-                    velocity_y(-7.0F);
+                    velocity_y(-6.0F);
                 } else {
                     m_is_down_thrusting ? reset_anim("jump_spin") : reset_anim("jump");
                     m_num_jumps = 1;
@@ -798,10 +938,12 @@ namespace entity {
                 break;
             }
             case Type::train_platform: {
+                if (m_state == state::Type::sling) return;
+
                 //console::log("hello train ", aabb::name_as_string(other_name), "\n");
-                if (our_velocity.y < 0.0F or other_name == aabb::Name::bone
-                    or our_DR.y > other_DR.y - 4.0F
-                    //or our_DR.y - 4.0F > other_UL.y
+                if ((!m_is_on_ground and our_velocity.y < 0.0F)
+                    or other_name == aabb::Name::bone
+                    or our_center.y > other_DR.y                    
                     ) {
                     return;
                 }
@@ -818,26 +960,16 @@ namespace entity {
                 if (is_pressed(key_down) and is_pressed(key_jump)) {
                     lock(key_down);
                     lock(key_jump);
-                    time_left_colliding_with(other_type, 20);
+                    time_left_colliding_with_type(other_type, 20);
                     m_is_on_ground = false;
                     set_anim("fall");
                     console::log(class_name(), "::collide_y() drop from train\n");
                 }
                 break;
             }
-            case Type::train_saw: {                
+            case Type::train_saw: {
                 position_add_y(-overlap_y);
                 collide_x(our, other);
-                //cVec2F aabb_vel = aabb::velocity(other.id);
-                //console::log("aabb vel: ", aabb_vel.x, " ", aabb_vel.y, "\n");
-                //velocity_y(aabb_vel.y);
-                return;
-                
-                velocity_y(other_velocity.y - our_velocity.y);
-                if (other.owner->time_left_alive() > 0) {
-                    hurt(other.owner);
-                }
-                //console::log("rotation speed: ", other.owner->rotation_speed(), "\n");
                 break;
             }
             case Type::water_line_L:
@@ -887,6 +1019,11 @@ namespace entity {
 
                     //velocity_y(velocity().y + std::abs(cos));
                     //if (m_next_state != state::Type::swim) {
+
+                    if (m_state == state::Type::carry) {
+                        m_saved_state = state::Type::run;
+                    }
+
                     m_next_state = state::Type::swim;
 
                     if (m_state == state::Type::run) {
@@ -948,10 +1085,10 @@ namespace entity {
                 if (is_to_splash) {
                     console::log(class_name(), "::collide_y() is upwards: ", is_upwards, " velocity y: ", velocity().y, "\n");
 
-                    cVec2F pos = Vec2F{ our_UL.x + 4.0F, other_UL.y } + Vec2F{ 0.0F, is_upwards ? -10.0F : 0.0F };
-                    cF32 speed = is_upwards ? 1.2F : 1.0F;
+                    cVec2F pos = Vec2F{ our_UL.x + 4.0F, other_UL.y } + Vec2F{ 0.0F, is_upwards ? -10.0F : -4.0F };
+                    cF32 speed = is_upwards ? 1.2F : 1.1F;
 
-                    particle::splash_water(this, pos, velocity(), speed);
+                    particle::splash_water(this, pos, velocity() * 0.5F, speed);
                 }
                 break;
             }

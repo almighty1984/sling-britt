@@ -1,12 +1,12 @@
-export module entity.particle.drop;
+export module app.game.entity.particle.drop;
 import app.config;
-import camera;
-import console;
-import entity.particle;
-import aabb;
-import random;
-import sprite;
-import types;
+import app.game.camera;
+import core.console;
+import app.game.entity.particle;
+import app.game.aabb;
+import core.random;
+import core.sprite;
+import core.types;
 
 export namespace entity {
     class ParticleDrop : public Particle {        
@@ -15,8 +15,7 @@ export namespace entity {
         Vec2F m_original_parent_position_on_level = {};
         Vec2F m_original_position_on_level = {};
     public:
-        ParticleDrop() {
-            m_type = Type::particle_drop;
+        ParticleDrop() {            
             m_state = m_next_state = state::Type::idle;
         }
         const char* class_name() override { return "entity::ParticleDrop"; }

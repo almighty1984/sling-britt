@@ -1,4 +1,4 @@
-module entity.bug;
+module app.game.entity.bug;
 
 namespace entity {
     void Bug::state_dive(cF32 dt) {
@@ -23,9 +23,9 @@ namespace entity {
         velocity_add_y(acceleration().y);
 
         F32 radians = std::atan2(velocity().y, velocity().x);
-        if (radians < 0.0F) radians += PI * 2.0F;
+        if (radians < 0.0F) radians += std::numbers::pi * 2.0F;
         
-        cF32 degrees = radians * 180.0F / PI;
+        cF32 degrees = radians * 180.0F / std::numbers::pi;
 
 
         sprite_is_leftward(velocity().x > 0.0F);

@@ -1,4 +1,4 @@
-module entity.mole;
+module app.game.entity.mole;
 
 namespace entity {
     void Mole::state_enter(cF32 dt) {
