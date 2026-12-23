@@ -30,7 +30,7 @@ namespace entity {
 
         sprite_is_leftward(velocity().x > 0.0F);
 
-        sprite_angle(degrees + 90.0F/* + (velocity().x < 0.0F ? 180.0F : 0.0F)*/);
+        sprite_angle(degrees + 270.0F/* + (velocity().x < 0.0F ? 180.0F : 0.0F)*/);
 
         if (m_is_on_ground) {
             m_next_state = state::Type::idle;

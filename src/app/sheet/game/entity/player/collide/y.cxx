@@ -1,11 +1,7 @@
 module app.game.entity.player;
-import app.config;
-import app.game.camera;
-import core.console;
-import app.game.particle_spawn;
 
 namespace entity {
-    void Player::collide_y(aabb::cInfo our, aabb::cInfo other) {
+    void Player::collide_y(cAABBInfo our, cAABBInfo other) {
         if (m_state == state::Type::carry and other.owner->parent() == this) return;
         if (time_left_colliding_with(other.owner) > 0) return;
         cType       other_type     = other.owner->type();
@@ -290,16 +286,21 @@ namespace entity {
                 break;
             }
             case Type::brick: {
+                if (other_state == state::Type::swim) {
+                    other.owner->velocity_y(our_velocity.y);
+                    velocity_y(our_velocity.y * 0.9F);
+                    return;
+                }
                 /*if (velocity().y < 0.0F and our_UL.y < other_DR.y - 2.0F or velocity().y > 0.0F and our_DR.y > other_UL.y + 2.0F) {
                     collide_x(our, other);
                     return;
                 }*/
-                if (our_DR.y < other_UL.y + 4.0F and our_velocity.y > 0.0F) {
-                    if (our_velocity.y >= 6.0F) {
+                if (our_DR.y < other_UL.y + other_extent.y / 8.0F and our_velocity.y > 0.0F) {
+                    if (our_velocity.y >= 8.0F) {
                         other.owner->hurt(this);
                         return;
                     }
-                    //other.owner->weight(2.0F);
+                    other.owner->add_input(this);
                     m_is_on_ground = true;
                     move_velocity_x(other_velocity.x);
                     move_velocity_y(0.0F);
@@ -307,6 +308,17 @@ namespace entity {
                     position_add_y(-overlap_y);
 
                     //console::log(class_name(), "::collide_y() ", other_velocity.x, " ", other_velocity.y, "\n");
+                    
+                    if (is_pressed(key_down) and is_pressed(key_jump)) {                        
+                        if (other.owner->near_object_D() and other.owner->near_object_D()->type() == Type::bridge) {                            
+                            other.owner->time_left_colliding_with(other.owner->near_object_D(), 100);
+                            other.owner->position_add_y(4.0F);
+                            lock(key_down);
+                            lock(key_jump);
+                            console::log(class_name(), "::collide_y() pressed down jump\n");
+
+                        }
+                    }
                 }
                 /*if (our_DR.y < other_UL.y + 2.0F and velocity().y > 0.0F) {
                     velocity_y(0.0F);
@@ -326,59 +338,29 @@ namespace entity {
                     set_anim("fall");
                     console::log(class_name(), "::collide_y() drop from bridge\n");
                 }
-                //console::log(class_name(), "::collide_y() bridge children: ", other.owner->num_children(), "\n");
-                //console::log(class_name(), "::collide_y() bridge roots: ", other.owner->num_roots(), "\n");
-                //console::log("position_on_level: ", other.owner->position_on_level().x, " ", other.owner->position_on_level().y, "\n");
-                //console::log("is near wall: ", other.owner->is_near_wall_L(), " ", other.owner->is_near_wall_R(), "\n");
-                //position_add_y(-overlap_y);
-                
-                
-                //console::log(class_name(), "::collide_y() radians: ", other.owner->radians(), "\n");
-                //m_radians = other.owner->radians();// +(sprite_is_leftward() ? std::numbers::pi : 0.0F);
-                
-                //sprite_angle(m_radians * (180.0 / std::numbers::pi));
-                //console::log(class_name(), "::collide_y() force y: ", force().y, "\n");
-
-                //console::log(class_name(), "::collide_y() weight: ", m_weight, "\n");
-
-                //F32 bridge_force_y = other.owner->force().y;
-                //if (bridge_force_y < 0.1F) {
-                //    bridge_force_y = 0.1F;
-                //}
-                //if (bridge_force_y > 1.0F) {
-                //    bridge_force_y = 1.0F;
-                //}
-                //console::log("bridge force y: ", bridge_force_y, "\n");
-
-                //F32 dec_y = (bridge_force_y / our_velocity.y);
-                //if (dec_y == 0.0F)
-                //    dec_y = 0.1F;
-                //if (dec_y > 1.0F)
-                //    dec_y = 1.0F;
-                
-                //velocity_y(our_velocity.y * dec_y);
-
-                //console::log("vel y: ", velocity().y, " decreased by : ", dec_y, "\n");
-
-                //velocity_y(our_velocity.y * 0.95F);
-                //velocity_y(0.0F);
-
-                m_force.y = (m_config.weight() + our_velocity.y * m_config.weight()) * 1.0F;
-
-                //console::log(class_name(), "::collide_y() force y: ", m_force.y, "\n");
-
-                position_add_y(-overlap_y * 0.1F);
+                //console::log(class_name(), "::collide_y() bridge, on ground\n");
                 velocity_y(our_velocity.y * 0.5F);
-
-                move_velocity({});
+                //velocity_y(0.0F);
+                m_is_on_ground = true;
                 m_is_on_ground = true;
                 m_is_on_slope = true;
+
+                position_add_y(-overlap_y);
+
+                m_near_object_D = other.owner;
+
+                move_velocity({});
+
+
+                //position_add_y(-overlap_y * 0.1F);
+                //velocity_y(our_velocity.y * 0.5F);
+                //
+                //m_is_on_ground = true;
+                //m_is_on_slope = true;
 
                 //if (m_near_object_D != this) {
                     //m_force.y *= 0.5F;
                 //}
-
-                m_near_object_D = other.owner;
                 break;
             }
             case Type::bug: {
@@ -409,10 +391,10 @@ namespace entity {
                     return;
                 }
 
-                if (our_velocity.y > 2.0F and m_time_left_bouncing == 0 and
+                if (our_velocity.y > 1.0F and !is_pressed(key_jump) and m_time_left_bouncing == 0 and
                     (other_state == state::Type::upended or other_state == state::Type::bounce)) {
                     position_add_y(-overlap_y - 2.0F);
-                    console::log("Player::collide_y() bug vel: ", velocity().y, "\n");
+                    console::log("Player::collide_y() bug vel: ", our_velocity.y, "\n");
                     max_velocity_y(10.0F);
                     velocity_y(-5.0F - velocity().y / 4.0F);
                     move_velocity_y(0.0F);
@@ -423,7 +405,7 @@ namespace entity {
                     m_num_jumps = 1;
                     m_time_left_bouncing = m_config.time_to_bounce();
 
-                    other.owner->hurt(this);
+                    //other.owner->hurt(this);
                     other.owner->state(state::Type::upended);
                     other.owner->next_state(state::Type::bounce);
                     return;
@@ -439,7 +421,14 @@ namespace entity {
                 break;
             }
             case Type::clip:
-            case Type::clip_UD: {
+            case Type::clip_UD:
+            case Type::clip_LU:
+            case Type::clip_RU: {
+                if (other_type == Type::clip_LU or other_type == Type::clip_RU) {
+                    if (our_velocity.y < 0.0F or our_center.y > other_UL.y) {
+                        return;
+                    }
+                }
                 if (our_UL.y > other_UL.y and (m_is_on_ground or m_state == state::Type::climb or m_state == state::Type::duck)) {
                     if (!is_shoot_direction_locked_and_away) {
                         m_next_state = state::Type::duck;
@@ -1092,6 +1081,7 @@ namespace entity {
                 }
                 break;
             }
+            default: break;
         }
     }
 }

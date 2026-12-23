@@ -8,7 +8,7 @@ namespace entity {
             for (auto& i : m_aabbs) {
                 aabb::is_active(i, aabb::name(i) == aabb::Name::body or aabb::name(i) == aabb::Name::bone);
             }
-            m_sensed_state = state::Type::idle;            
+            m_sensed_state = state::Type::idle;
         }
         if (m_is_on_ground) {
             deceleration(start_deceleration());
@@ -27,7 +27,7 @@ namespace entity {
         if (/*anim()->is_last_frame() and*/ m_is_on_ground and m_next_state != m_sensed_state) {
             
             for (auto& i : m_sensed) {
-                if (!i or i->is_dead()) continue;
+                if (!i or i->is_dead() or m_sensed_state == state::Type::melee) continue;
                 if (m_is_on_ground and (i->type() == Type::brick or
                     i->type() == Type::particle_brick or
                     i->type() == Type::particle_melee or

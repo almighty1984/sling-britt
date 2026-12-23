@@ -1,63 +1,20 @@
 export module app.game.entity;
+import app.config;
+import app.game.anim;
+import app.game.camera;
+export import app.game.trait.aabb;
+import app.game.trait.anim;
+import app.game.config.health;
+import app.game.trait.health;
+import app.game.trait.state;
+export import app.game.config.entity;
 import core.console;
 import core.trait.sound;
 import core.trait.sprite;
 import core.trait.transform;
 import core.types;
 import core.window;
-import app.config;
-import app.game.anim;
-import app.game.camera;
-import app.game.trait.aabb;
-import app.game.trait.anim;
-import app.game.config.health;
-import app.game.trait.health;
-import app.game.trait.state;
 import std;
-
-export namespace entity {    
-    class Config {
-        U16 m_time_to_be_alive     = U16_MAX,
-            m_time_to_bounce       = 20,
-            m_time_to_be_dead      = 0,
-            m_time_to_remove_input = 1,
-            m_time_to_have_enemies = 1000,
-            m_time_to_hurt         = 10,
-            m_time_to_interact     = 10,
-            m_time_to_rise         = 10,
-            m_time_to_spawn_sense  = 10,
-            m_time_to_turn         = 10;
-        F32 m_rotation_speed_limit = 1.0F,
-            m_rotation_acc         = 0.0F,
-            m_rotation_dec         = 0.0F,
-            m_strength             = 1.0F,
-            m_weight               = 1.0F;
-        bool m_is_rotation_clockwise = false;
-
-    public:
-        U16 time_to_be_alive()     const { return m_time_to_be_alive;     } void time_to_be_alive(cU16 t)     { m_time_to_be_alive     = t; }
-        U16 time_to_remove_input() const { return m_time_to_remove_input; } void time_to_remove_input(cU16 t) { m_time_to_remove_input = t; }
-        U16 time_to_bounce()       const { return m_time_to_bounce;       } void time_to_bounce(cU16 t)       { m_time_to_bounce       = t; }
-        U16 time_to_be_dead()      const { return m_time_to_be_dead;      } void time_to_be_dead(cU16 t)      { m_time_to_be_dead      = t; }
-        U16 time_to_have_enemies() const { return m_time_to_have_enemies; } void time_to_have_enemies(cU16 t) { m_time_to_have_enemies = t; }
-        U16 time_to_hurt()         const { return m_time_to_hurt;         } void time_to_hurt(cU16 t)         { m_time_to_hurt         = t; }
-        U16 time_to_interact()     const { return m_time_to_interact;     } void time_to_interact(cU16 t)     { m_time_to_interact     = t; }
-        U16 time_to_rise()         const { return m_time_to_rise;         } void time_to_rise(cU16 t)         { m_time_to_rise         = t; }
-        U16 time_to_spawn_sense()  const { return m_time_to_spawn_sense;  } void time_to_spawn_sense(cU16 t)  { m_time_to_spawn_sense  = t; }
-        U16 time_to_turn()         const { return m_time_to_turn;         } void time_to_turn(cU16 t)         { m_time_to_turn         = t; }
-
-        F32 rotation_speed_limit() const { return m_rotation_speed_limit; } void rotation_speed_limit(cF32 l) { m_rotation_speed_limit = l; }
-        F32 rotation_acc()         const { return m_rotation_acc;         } void rotation_acc(cF32 a)         { m_rotation_acc         = a; }
-        F32 rotation_dec()         const { return m_rotation_dec;         } void rotation_dec(cF32 d)         { m_rotation_dec         = d; }
-
-        bool is_rotation_clockwise() const { return m_is_rotation_clockwise; }  void is_rotation_clockwise(bool q) { m_is_rotation_clockwise = q; }
-
-        F32 strength() const { return m_strength; } void strength(cF32 s) { m_strength = s; }
-        F32 weight()   const { return m_weight;   } void weight(cF32 w)   { m_weight   = w; }
-    };
-    using cConfig = const Config;
-    Config parse_config(const std::string& text);
-}
 
 static inline std::map<std::filesystem::path, entity::Config> s_parsed_configs;
 
@@ -76,16 +33,15 @@ export namespace entity {
         return s_parsed_configs.at(path);
     }
 
-    using cObject = const Object;
-
-    class Object : public transform::Trait,
+    class Object : public      aabb::Trait<Object>,
+                   public transform::Trait,
                    public    sprite::Trait,                   
                    public      anim::Trait,
                    public    health::Trait,
-                   public     sound::Trait,
-                   public      aabb::Trait,
+                   public     sound::Trait,                   
                    public     state::Trait {
     protected:
+
         Type m_type = Type::none;
 
         Object* m_parent        = nullptr,
@@ -119,12 +75,13 @@ export namespace entity {
             m_time_left_dead            =  0,
             m_time_left_hurt            =  0,            
             m_time_left_interacting     =  0,
+            m_time_left_melee           =  0,
             m_time_left_rising          =  0,
             m_time_left_to_spawn_sense  =  0,
             m_time_left_to_react        =  0,
             m_time_left_turning         =  0;
 
-        //size_t m_prev_num_inputs = 0;
+        //std::size_t m_prev_num_inputs = 0;
 
         Vec2F m_direction           = { 0.0F, 0.0F }, m_start_direction = { 0.0F, 0.0F },
               m_sensed_offset       = { 0.0F, 0.0F },
@@ -147,13 +104,15 @@ export namespace entity {
              m_is_powered      = false;
 
     public:
+        const Config& config() const { return m_config; }
+
         Object* near_object_L() { return m_near_object_L; }
         Object* near_object_R() { return m_near_object_R; }
         Object* near_object_D() { return m_near_object_D; }
 
         Object* parent() const { return m_parent; } void parent(Object* p) { m_parent = p; }
         const std::list<Object*>& children() { return m_children; }
-        size_t num_children() { return m_children.size(); }
+        std::size_t num_children() { return m_children.size(); }
         bool add_child(Object* object) {
             if (!object) return false;
             if (std::find(m_children.begin(), m_children.end(), object) != m_children.end()) {
@@ -264,8 +223,6 @@ export namespace entity {
             }
         }
 
-        Config config() const { return m_config; }
-
         bool add_input(Object* object) {
             if (!object) return false;
 
@@ -282,11 +239,11 @@ export namespace entity {
             m_inputs.emplace_back(object);
             return true;
         }
-        //Object* input(size_t i) { return i < m_inputs.size() ? m_inputs.at(i) : nullptr; }
+        //Object* input(std::size_t i) { return i < m_inputs.size() ? m_inputs.at(i) : nullptr; }
         Object* input_front() { return m_inputs.front(); }
         Object* input_back() { return m_inputs.back(); }
         const std::list<Object*>& inputs() { return m_inputs; }
-        size_t num_inputs()   { return m_inputs.size();   }
+        std::size_t num_inputs()   { return m_inputs.size();   }
         void clear_inputs() { m_inputs.clear(); }
 
         bool add_inputs_from(Object* object) {
@@ -314,7 +271,7 @@ export namespace entity {
             m_roots.emplace_back(object);
             return true;
         }
-        size_t num_roots() { return m_roots.size(); }
+        std::size_t num_roots() { return m_roots.size(); }
 
         bool add_sensed(Object* object) {            
             if (std::find(m_sensed.begin(), m_sensed.end(), object) != m_sensed.end()) {
@@ -341,12 +298,13 @@ export namespace entity {
                 return false;
             }
 		    m_enemies.remove(object);
+            return true;
 	    }
         bool is_enemy(Object* object) {
             return std::find(m_enemies.begin(), m_enemies.end(), object) != m_enemies.end();
         }
 	    void clear_enemies() {	m_enemies.clear(); }	    
-        size_t num_enemies() { return m_enemies.size(); }
+        std::size_t num_enemies() { return m_enemies.size(); }
 
         bool is_bouncing()       const { return m_time_left_bouncing > 0;       }
         bool is_blocked()        const { return m_time_left_blocked > 0;        }
@@ -397,10 +355,8 @@ export namespace entity {
 
         U16 time_left_dead()   const { return m_time_left_dead;   } void time_left_dead(cU16 t)   { m_time_left_dead   = t; }
         U16 time_left_alive()  const { return m_time_left_alive;  } void time_left_alive(cU16 t)  { m_time_left_alive  = t; }
-        //U16 time_to_be_dead()  const { return m_config.time_to_be_dead();  } void time_to_be_dead(cU16 t)  { m_config.time_to_be_dead(t); }
-        //U16 time_to_be_alive() const { return m_config.time_to_be_alive(); } void time_to_be_alive(cU16 t) { m_config.time_to_be_alive(t); }
-
-        U16 time_left_hurt()   const { return m_time_left_hurt;   } void time_left_hurt(cU16 t)   { m_time_left_hurt   = t; }        
+        U16 time_left_hurt()   const { return m_time_left_hurt;   } void time_left_hurt(cU16 t)   { m_time_left_hurt   = t; }
+        U16 time_left_melee()  const { return m_time_left_melee;  } void time_left_melee(cU16 t)  { m_time_left_melee  = t; }
 
         //U16 time_to_spawn_sense()   const { return m_config.time_to_spawn_sense();   } void time_to_spawn_sense(cU16 t)   { m_config.time_to_spawn_sense(t); }
 
@@ -424,4 +380,6 @@ export namespace entity {
         //Vec2F sensed_position() const { return m_sensed_offset; } void sensed_position(cVec2F p) { m_sensed_offset = p; }
 
     };
+
+    using cObject = const Object;
 }

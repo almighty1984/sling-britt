@@ -80,21 +80,21 @@ private:
 };
 
 std::vector<Transform*> s_transforms;
-std::vector<size_t>     s_unused;
+std::vector<std::size_t>     s_unused;
 
 I32 s_level_transform = -1;
 
 export namespace transform {
-    constexpr bool    is_valid(size_t i) { return (i >= 0 and i < s_transforms.size() and s_transforms.at(i)) ? true : false; }
-    size_t  size()        { return s_transforms.size(); }
-    size_t  unused_size() { return s_unused.size(); }
+    constexpr bool    is_valid(std::size_t i) { return (i >= 0 and i < s_transforms.size() and s_transforms.at(i)) ? true : false; }
+    std::size_t  size()        { return s_transforms.size(); }
+    std::size_t  unused_size() { return s_unused.size(); }
 
     // FIXME: doesn't work
     void remove_unused() {        
         console::log("transforms: ", s_transforms.size(), " unused: ", s_unused.size(), "\n");
 
         std::vector<Transform*> spared_used;
-        std::vector<size_t>     spared_ids;
+        std::vector<std::size_t>     spared_ids;
 
         for (auto& used : s_transforms) {            
             if (used) {
@@ -108,7 +108,7 @@ export namespace transform {
             console::log("spared: ", spared_id, "\n");
         }
 
-        for (size_t i = 0; i < spared_used.size(); ++i) {
+        for (std::size_t i = 0; i < spared_used.size(); ++i) {
             spared_used.at(i)->id = spared_ids.at(i);
         }
 
@@ -197,7 +197,7 @@ export namespace transform {
     void start_max_velocity_x(cI32 i, cF32 x) { if (is_valid(i)) s_transforms.at(i)->start_max_velocity.x = x; }
     void start_max_velocity_y(cI32 i, cF32 y) { if (is_valid(i)) s_transforms.at(i)->start_max_velocity.y = y; }
 
-    bool erase(const size_t i) {
+    bool erase(const std::size_t i) {
         if (!is_valid(i)) {
             //console::log("transform::erase ", i, " can't do it! size: ", s_transforms.size(), "\n");
             return false;
@@ -214,7 +214,7 @@ export namespace transform {
         }
     }
     void clear() {
-        for (size_t i = 0; i < s_transforms.size(); ++i) {            
+        for (std::size_t i = 0; i < s_transforms.size(); ++i) {            
             if (s_transforms.at(i)) delete s_transforms.at(i);            
         }
         s_transforms.clear();

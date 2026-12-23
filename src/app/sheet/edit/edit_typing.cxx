@@ -35,7 +35,7 @@ namespace sheet {
                 std::string separator_str;
                 separator_str = (char)std::filesystem::path::preferred_separator;
 
-                size_t res_path_pos = level_path_str.find("res" + separator_str + "level", 0);
+                std::size_t res_path_pos = level_path_str.find("res" + separator_str + "level", 0);
 
                 if (res_path_pos == std::string::npos) {
                     console::log("sheet::Edit::init_typing_text_bar res" + separator_str + "level" + " not found!\n");
@@ -288,15 +288,15 @@ namespace sheet {
 
         U16 type_count = m_types.size();
 
-        out_file.write((I8*)&type_count, sizeof(U16));
+        out_file.write((char*)&type_count, sizeof(U16));
 
         for (U16 i = 0; i < 32 * 32; ++i) {
             if (m_types.find(entity::Info{ 255, i }) != m_types.end()) {
                 //console::log(i, " ", m_types.at({ 255, i }), "\n");
                 const char* type_data = m_types.at(entity::Info{ 255, i }).data();
 
-                out_file.write((I8*)&i, sizeof(U16));
-                out_file.write((I8*)type_data, sizeof(I8) * 32);
+                out_file.write(reinterpret_cast<char*>(&i), sizeof(U16));
+                out_file.write(type_data, sizeof(char) * 32);
             }
         }
         out_file.close();
@@ -311,15 +311,15 @@ namespace sheet {
         m_types.clear();
 
         U16 type_count = 0;
-        in_file.read((I8*)&type_count, sizeof(U16));
+        in_file.read(reinterpret_cast<char*>(&type_count), sizeof(U16));
 
         console::log("sheet::Edit::load_types_from_bin() count: ", type_count, "\n");
                 
         for (U16 i = 0; i < type_count; ++i) {
             U16 number = 0;
             char type[32] = {};
-            in_file.read((I8*)&number, sizeof(U16));
-            in_file.read((I8*)type, sizeof(char) * 32);
+            in_file.read(reinterpret_cast<char*>(&number), sizeof(U16));
+            in_file.read(type, sizeof(char) * 32);
 
             //console::log("sheet::Edit::load_types_from_bin type: ", number, " ", type, "\n");
 

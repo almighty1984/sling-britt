@@ -6,13 +6,14 @@ import core.sound;
 import app.game.particle_spawn;
 
 namespace entity {
-    void Bug::collide_y(aabb::cInfo our, aabb::cInfo other) {
+    void Bug::collide_y(cAABBInfo our, cAABBInfo other) {
         if (is_dead()) return;
 
-        cVec2F our_UL = aabb::UL(our.id);
-        cVec2F our_DR = aabb::DR(our.id);
-        cVec2F our_center = aabb::center(our.id);
-        cVec2F our_extent = { our_DR.x - our_UL.x, our_DR.y - our_UL.y };
+        aabb::cName our_name   = aabb::name(our.id);
+        cVec2F      our_UL     = aabb::UL(our.id);
+        cVec2F      our_DR     = aabb::DR(our.id);
+        cVec2F      our_center = aabb::center(our.id);
+        cVec2F      our_extent = { our_DR.x - our_UL.x, our_DR.y - our_UL.y };
 
         cVec2F other_UL = aabb::UL(other.id);
         cVec2F other_DR = aabb::DR(other.id);
@@ -37,9 +38,18 @@ namespace entity {
 
         //console::log("type: ", to_string(other_type), "\n");
 
+
+        bool is_to_play_block_sound = false;
+
+        cVec2F sound_pos = { position().x - app::config::extent().x / 2.0F,
+                             position().y - app::config::extent().y / 2.0F };
+
+        cF32 ground_bounce_vel_y = 2.0F;
+
         if (m_state == state::Type::carried) {
             if (is_arch(other_type) or
                 is_clip(other_type) or
+                is_slope(other_type) or
                 other_type == Type::brick or
                 other_type == Type::bug or
                 other_type == Type::spring_U
@@ -71,7 +81,7 @@ namespace entity {
                         }
                         velocity_y(velocity().y * -0.9F);
                         cVec2F hit_pos = { (our_UL.x < other_UL.x ? other_UL.x : other_DR.x) - 8.0F,
-                                       (our_UL.y < other_UL.y ? other_UL.y : other_DR.y) - 8.0F };
+                                           (our_UL.y < other_UL.y ? other_UL.y : other_DR.y) - 8.0F };
 
                         particle::spawn(this, particle::Type::hit, hit_pos, {});
                         hurt(other.owner);
@@ -159,10 +169,45 @@ namespace entity {
                 else {
                     position_add_y(-overlap_y);
 
-                    velocity_y(0.0F);
-                    move_velocity_y(0.0F);
-                    m_is_on_ground = true;
+                    if (our_velocity.y > ground_bounce_vel_y) {
+                        velocity_y(-our_velocity.y * 0.5F);
+                        velocity_x(our_velocity.x * 0.5F);
+                        position_add_y(-overlap_y);
+                        position_add_y(-1.0F);
+                        m_is_on_ground = false;
+                        is_to_play_block_sound = true;
+                        console::log(class_name(), "::collide_y() ", to_string(other_type), " bounce, vel: ", velocity().x, " ", velocity().y, "\n");
+                    } else {
+                        velocity_y(0.0F);
+                        move_velocity_y(0.0F);
+                        m_is_on_ground = true;
+                    }
                 }
+                break;
+            }
+            case Type::bridge: {
+                if (our_name != aabb::Name::bone) return;
+                if (our_velocity.y > ground_bounce_vel_y) {
+                    position_add_y(-overlap_y);
+                    position_add_y(-1.0F);
+                    velocity_y(our_velocity.y * -0.5F);
+                    velocity_x(our_velocity.x * 0.5F);
+                    //console::log(class_name(), "::collide_y() vel y: ", our_velocity.y, "\n");
+                    is_to_play_block_sound = true;
+                    other.owner->add_input(this);
+                } else {
+                    //console::log(class_name(), "::collide_y() force y: ", m_inputs.size(), "\n");
+                    velocity_y(our_velocity.y * 0.5F);
+                    //velocity_y(0.0F);
+                    m_is_on_ground = true;
+                    m_is_on_ground = true;
+                    m_is_on_slope = true;
+
+                    position_add_y(-overlap_y);
+
+                    m_near_object_D = other.owner;
+                }
+                move_velocity({});
                 break;
             }
             case Type::clip:
@@ -172,16 +217,25 @@ namespace entity {
             case Type::clip_ledge_L_50:
             case Type::clip_ledge_R_50: {
                 if (our_UL.y < other_DR.y) {
-                    if (velocity().y > 0.0F) {
-                        position_add_y(-overlap_y);
-                        //console::log(class_name(), "::collide_y hmmmmm\n");                
+                    position_add_y(-overlap_y);
+                    if (m_state == state::Type::dive) {
+                        m_next_state = state::Type::walk;
                     }
-                }
-                velocity_y(0.0F);
-                move_velocity_y(0.0F);
-                if (our_UL.y < other_UL.y) {
-                    m_is_on_ground = true;
-                    m_is_on_slope = false;                    
+                    if (our_velocity.y > ground_bounce_vel_y) {
+                        is_to_play_block_sound = true;
+                        position_add_y(-1.0F);
+                        velocity_y(our_velocity.y * -0.5F);
+                        velocity_x(our_velocity.x * 0.5F);
+                    }
+                    else if (our_velocity.y > 0.0F) {
+                        m_is_on_ground = true;
+                        m_is_on_slope = false;
+                        velocity_y(0.0F);
+                        move_velocity_y(0.0F);
+                        //console::log(class_name(), "::collide_y hmmmmm\n");
+
+                        m_near_object_D = other.owner;
+                    }
                 }
 
                 //if (!m_is_on_ground) return;
@@ -202,20 +256,21 @@ namespace entity {
                         sound_play("melee");
                         return;
                     }*/
-                    if (m_state == state::Type::walk and m_time_in_state > 30 and m_time_left_turning == 0) {
-                        if (our_velocity.x > 0.0F and our_DR.x >= other_DR.x and our_center.x > other_center.x and our_center.x < other_center.x + 2.0F) {
-                            m_time_left_turning = m_config.time_to_turn();
-                            position_add_x(-1.0F);
-                            velocity_x(our_velocity.x * -1.0F);
-                            sprite_is_leftward(true);
-                        }
-                        else if (our_velocity.x < 0.0F and our_UL.x <= other_UL.x and our_center.x < other_center.x and our_center.x > other_center.x - 2.0F) {
-                            m_time_left_turning = m_config.time_to_turn();
-                            position_add_x(1.0F);
-                            velocity_x(our_velocity.x * -1.0F);
-                            sprite_is_leftward(false);
-                        }
-                    }
+                    //if (m_state == state::Type::walk and m_time_in_state > 30 and m_time_left_turning == 0) {
+                    //    console::log(class_name(), "::collide_y() time in state: ", m_time_in_state, "\n");
+                    //    if (our_velocity.x > 0.0F and our_DR.x >= other_DR.x and our_center.x > other_center.x and our_center.x < other_center.x + 2.0F) {
+                    //        m_time_left_turning = m_config.time_to_turn();
+                    //        position_add_x(-1.0F);
+                    //        velocity_x(our_velocity.x * -1.0F);
+                    //        sprite_is_leftward(true);
+                    //    }
+                    //    else if (our_velocity.x < 0.0F and our_UL.x <= other_UL.x and our_center.x < other_center.x and our_center.x > other_center.x - 2.0F) {
+                    //        m_time_left_turning = m_config.time_to_turn();
+                    //        position_add_x(1.0F);
+                    //        velocity_x(our_velocity.x * -1.0F);
+                    //        sprite_is_leftward(false);
+                    //    }
+                    //}
                 }
                 else if (other_type == Type::clip_ledge_L_50) {
                     sprite_is_leftward(false);
@@ -225,18 +280,28 @@ namespace entity {
                 }
                 break;
             }
-            case Type::clip_U:
+            case Type::clip_U:            
             case Type::clip_U_50:
+            case Type::clip_LU:
+            case Type::clip_RU:
             case Type::slope_U: {
-                //if (our_velocity.y < 0.0F) return;
-                if (our_UL.y > other_UL.y) return;
-
-                position_add_y(-overlap_y);
-
-                velocity_y(0.0F);
-                move_velocity_y(0.0F);
-                m_is_on_ground = true;
-                m_is_on_slope = other_type == Type::slope_U;
+                if (our_DR.y < other_center.y) {
+                    position_add_y(-overlap_y);
+                    if (m_state == state::Type::dive) {
+                        m_next_state = state::Type::walk;
+                    }
+                    if (our_velocity.y > ground_bounce_vel_y) {
+                        is_to_play_block_sound = true;
+                        position_add_y(-1.0F);
+                        velocity_y(our_velocity.y * -0.5F);
+                        velocity_x(our_velocity.x * 0.5F);
+                    } else if (our_velocity.y > 0.0F) {                        
+                        velocity_y(0.0F);
+                        move_velocity_y(0.0F);
+                        m_is_on_ground = true;
+                        m_is_on_slope = other_type == Type::slope_U;
+                    }
+                }
                 break;
             }
             case Type::clip_D:
@@ -280,9 +345,15 @@ namespace entity {
                     return;
                 }
 
-                if (our_center.y < other_center.y) {
+                if (our_center.y < other_UL.y) {
                     position_add_y(-overlap_y);
+                    velocity_y(0.0F);
+                }
+                else if (our_center.y > other_DR.y) {
                     if (m_state == state::Type::upended) {
+                        other.owner->next_state(state::Type::stunned);
+                        other.owner->velocity_y(-5.0F + (other_velocity.y > 0.0F ? -other_velocity.y : 0.0F));
+                        other.owner->velocity_x((other_center.x - our_center.x) / 16.0F);
                         m_next_state = state::Type::bounce;
                     }
                 }
@@ -477,6 +548,18 @@ namespace entity {
                 }
                 break;
             }
+            default: break;
+        }
+
+        if (is_to_play_block_sound) {
+            m_is_on_ground = false;
+            m_is_on_slope = false;
+            cF32 volume = std::clamp(std::max(std::abs(our_velocity.x), std::abs(our_velocity.y)) * 10.0F, 0.0F, 100.0F);
+            console::log(class_name(), "::collide_y() sound volume: ", volume, "\n");
+            sound_volume("block", volume);
+            sound_position("block", { our_center.x - app::config::extent().x / 2.0F,
+                                      our_center.y - app::config::extent().y / 2.0F });
+            sound_play("block");
         }
     }
 }

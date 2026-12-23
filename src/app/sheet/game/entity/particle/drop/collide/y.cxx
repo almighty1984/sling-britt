@@ -3,7 +3,7 @@ module app.game.entity.particle.drop;
 #define CEILING_DROP_RANDOM_RANGE 100, 400
 
 namespace entity {
-    void ParticleDrop::collide_y(aabb::cInfo our, aabb::cInfo other) {
+    void ParticleDrop::collide_y(cAABBInfo our, cAABBInfo other) {
         if (other.owner == m_parent/* or m_state == state::Type::dead*/) return;
         //if (m_state == state::Type::dead or m_next_state == state::Type::dead) return;
 
@@ -102,7 +102,7 @@ namespace entity {
                 //console::log(class_name(), "::collide_y() weight: ", m_config.weight(), "\n");
 
                 if (m_config.weight() < 1.0F) {
-                    m_time_left_dead = random::number(CEILING_DROP_RANDOM_RANGE);
+                    m_time_left_dead = rng::integer(CEILING_DROP_RANDOM_RANGE);
                 }
                 else {
                     m_time_left_dead = m_config.time_to_be_dead();
@@ -271,6 +271,8 @@ namespace entity {
             case Type::clip_D_50:            
             case Type::clip_U:
             case Type::clip_U_50:
+            case Type::clip_LU:
+            case Type::clip_RU:
             case Type::slope_U:
             case Type::train_platform: {                
                 //if (m_state == state::Type::wall_slide) {
@@ -360,7 +362,7 @@ namespace entity {
                     //console::log(class_name(), "::collide_y() weight: ", m_config.weight(), "\n");
 
                     if (m_config.weight() < 1.0F) {
-                        m_time_left_dead = random::number(CEILING_DROP_RANDOM_RANGE);
+                        m_time_left_dead = rng::integer(CEILING_DROP_RANDOM_RANGE);
                     }
                     sprite_angle(270.0F);
 
@@ -582,10 +584,11 @@ namespace entity {
                 m_is_on_ground = false;
                 velocity({});
                 if (m_config.weight() < 1.0F) {
-                    m_time_to_be_in_state = random::number(CEILING_DROP_RANDOM_RANGE);
+                    m_time_to_be_in_state = rng::integer(CEILING_DROP_RANDOM_RANGE);
                 }
                 break;
             }
+            default: break;
         }
     }
 }

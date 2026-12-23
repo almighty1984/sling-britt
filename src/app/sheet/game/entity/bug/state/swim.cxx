@@ -24,6 +24,6 @@ namespace entity {
         velocity_add_y(diff_y / 30.0F);
         velocity_y(velocity().y * 0.99F);
 
-        sprite_angle(degrees() + 270.0F);
+        sprite_angle(degrees() + 90.0F);
     }
 }

@@ -1,6 +1,3 @@
-module;
-#include <string>
-
 export module core.trait.transform;
 import core.transform;
 import core.types;
@@ -68,5 +65,4 @@ export namespace transform {
         void  start_max_velocity_x(cF32 x) const { transform::start_max_velocity_x(m_transform, x);   }
         void  start_max_velocity_y(cF32 y) const { transform::start_max_velocity_y(m_transform, y);   }
     };
-    bool parse_config(const std::string& text, Trait* owner);
 }

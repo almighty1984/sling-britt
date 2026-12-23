@@ -1,11 +1,7 @@
 module app.game.entity.player;
-import app.config;
-import core.console;
-import app.game.particle_spawn;
-import app.game.save;
 
 namespace entity {
-    void Player::collide_x(aabb::cInfo our, aabb::cInfo other) {
+    void Player::collide_x(cAABBInfo our, cAABBInfo other) {
         if (m_state == state::Type::carry and other.owner->parent() == this) return;
         if (time_left_colliding_with(other.owner) > 0) return;
 
@@ -47,7 +43,7 @@ namespace entity {
                                                           (other_UL.x < our_UL.x and !sprite_is_leftward() or
                                                            other_DR.x > our_DR.x and sprite_is_leftward());
 
-        bool is_to_duck = other_center.y < our_UL.y and
+        bool is_to_duck = other_center.y < our_center.y and
                          !is_shoot_direction_locked_and_away and
                           other_name != aabb::Name::up and 
                           m_is_on_ground or m_time_left_rising > 0;
@@ -122,7 +118,10 @@ namespace entity {
                 break;
             }
             case Type::brick: {
-                if (our_velocity.y >= 6.0F) {
+                if (m_state == state::Type::swim) {
+                    return;
+                }
+                if (our_velocity.y >= 8.0F) {
                     collide_y(our, other);
                     return;
                 }
@@ -143,6 +142,8 @@ namespace entity {
                 position_add_x(-overlap_x);
 
                 console::log(class_name(), "::collide_x() brick near wall: ", other.owner->is_near_wall_L(), " ", other.owner->is_near_wall_R(), "\n");
+
+                
 
                 if (our_velocity.x < 0.0F and other.owner->is_near_wall_L()) {
                     console::log(class_name(), "::collide_x() brick near wall L\n");
@@ -201,7 +202,15 @@ namespace entity {
                 break;
             }
             case Type::clip:
-            case Type::clip_LR: {
+            case Type::clip_LR:
+            case Type::clip_LU:
+            case Type::clip_RU: {
+                if (other_type == Type::clip_LU and our_velocity.x < 0.0F or m_is_on_ground) {
+                    return;
+                }
+                if (other_type == Type::clip_RU and our_velocity.x > 0.0F or m_is_on_ground) {
+                    return;
+                }
                 if (m_state == state::Type::climb or m_state == state::Type::duck) {
                     m_time_left_rising = m_config.time_to_rise();
                     //return;
@@ -210,7 +219,7 @@ namespace entity {
                     m_time_left_rising = m_config.time_to_rise();
                     if (m_state != state::Type::duck) {
                         m_next_state = state::Type::duck;
-                        velocity_x(velocity().x * 0.5F);
+                        velocity_x(our_velocity.x * 0.5F);
                     }
                     return;
                 }
@@ -355,7 +364,7 @@ namespace entity {
                                 m_near_object_R = other.owner;
                             }
 
-                            position_y(other_UL.y - 6);
+                            position_y(other_UL.y - 8);
                             velocity_y(0.0F);
                         } else if (!is_pressed(key_sprint) and
                             (m_state == state::Type::run or m_state == state::Type::shoot or m_state == state::Type::dive)) {
@@ -644,6 +653,7 @@ namespace entity {
                 collide_y(our, other);
                 break;
             }
+            default: break;
         }
     }
 }

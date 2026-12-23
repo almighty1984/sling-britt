@@ -3,17 +3,21 @@ import app.game.aabb;
 import app.config;
 import app.game.anim;
 import app.game.camera;
-import core.console;
 import app.game.entity;
 import app.game.particle_spawn;
+import core.console;
 import core.sound;
 import core.sprite;
+import core.types;
+import std;
 
 export namespace entity {
     class Brick : public Object {
         Vec2F m_break_velocity = { 6.0F, 6.0F };
 
-        Vec2F m_original_parent_position_on_level = {};
+        Vec2F m_original_object_D_position_on_level = {};
+
+        Vec2F m_melee_offset = { 0.0F, 0.0F };
     public:
         Brick() {            
             m_state = m_next_state = m_start_state = state::Type::idle;
@@ -46,15 +50,15 @@ export namespace entity {
                  is_to_play_hit_sound   = false,
                  is_to_play_dead_sound  = false;
             switch (culprit->type()) {
-                case Type::brick: {
-                    if (std::abs(velocity().x - culprit->velocity().x) > m_break_velocity.x or
-                        std::abs(velocity().y - culprit->velocity().y) > m_break_velocity.y) {
-                        is_to_play_block_sound = true;
-                    }
+                case Type::brick:
+                case Type::bug: {
+                    is_to_play_hit_sound = true;
                     break;
                 }
                 case Type::particle_melee: {
-                    
+                    velocity({ culprit->velocity().x * 0.5F, culprit->velocity().y * 0.5F - 1.0F });
+                    //position_add_y(-4.0F);
+                    m_near_object_D = nullptr;
                     if (!culprit->parent()) {
                         console::log(class_name(), "hurt() culprit parent: NULL\n\n");
                     }
@@ -71,7 +75,6 @@ export namespace entity {
                     is_to_play_hit_sound = true;
                     break;
                 }
-                case Type::bug:
                 case Type::frog:
                 case Type::player: {
                     is_to_play_hit_sound = true;
@@ -79,10 +82,10 @@ export namespace entity {
                     break;
                 }
                 default: {
-                    if (std::abs(velocity().x - culprit->velocity().x) > m_break_velocity.x or
-                        std::abs(velocity().y - culprit->velocity().y) > m_break_velocity.y) {
-                        is_to_play_block_sound = true;
-                    }
+                    //if (std::abs(velocity().x - culprit->velocity().x) > m_break_velocity.x or
+                    //    std::abs(velocity().y - culprit->velocity().y) > m_break_velocity.y) {
+                    //    is_to_play_block_sound = true;
+                    //}
 
                     //anim_source_x(anim_source().x )
 
@@ -103,10 +106,9 @@ export namespace entity {
 
 
             if (is_to_play_block_sound) {
-                sound_volume("block", std::max(std::abs(velocity().x), std::abs(velocity().y)));
+                sound_volume("block", std::max(std::abs(velocity().x), std::abs(velocity().y)) * 8.0F);
                 sound_position("block", sound_pos);
                 sound_play("block");
-
 
                 console::log(class_name(), "::hurt() block volume: ", sound_volume("block"), "\n");
 
@@ -129,8 +131,8 @@ export namespace entity {
             }
             return true;
         }
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override;
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override;
+        void collide_x(cAABBInfo our, cAABBInfo other) override;
+        void collide_y(cAABBInfo our, cAABBInfo other) override;
 
         void state_carried(cF32 dt) override;
         void state_dead(cF32 dt)    override;
@@ -156,12 +158,41 @@ export namespace entity {
 
             reduce_time_left(1);
 
-            //console::log(class_name(), "::update() health: ", health_amount(), "\n");
+            if (velocity().y < 0.0F) {
+                m_near_object_D = nullptr;
+            }
 
-            //sprite::rect(m_sprite, anim::source(m_current_anim));
-            m_is_near_wall_R = m_is_near_wall_L = false;
-            //if (velocity().x < 0.0F) m_is_near_wall_R = false;
-            //if (velocity().x > 0.0F) m_is_near_wall_L = false;
+            if (velocity().x < 0.0F) {
+                m_is_near_wall_R = false;
+                m_near_object_R = nullptr;
+            }
+            if (velocity().x > 0.0F) {
+                m_is_near_wall_L = false;
+                m_near_object_L = nullptr;
+            }
+
+            if (m_near_object_L) {
+                cF32 near_up_y = (is_level_geometry(m_near_object_L->type()) ? m_near_object_L->start_offset().y : m_near_object_L->position().y);
+                cF32 near_down_y = near_up_y + aabb::rect(aabb(aabb::Name::body)).h;
+                //console::log(class_name(), "::update() near L: ", to_string(m_near_object_L->type()), " y: ", near_up_y, "\n");
+
+                if (position().y + aabb::rect(aabb(aabb::Name::body)).h < near_up_y or
+                    position().y > near_down_y) {
+                    m_near_object_L = nullptr;
+                    m_is_near_wall_L = false;
+                }
+            }
+            if (m_near_object_R) {
+                cF32 near_up_y = (is_level_geometry(m_near_object_R->type()) ? m_near_object_R->start_offset().y : m_near_object_R->position().y);
+                cF32 near_down_y = near_up_y + aabb::rect(aabb(aabb::Name::body)).h;
+                //console::log(class_name(), "::update() near R: ", to_string(m_near_object_R->type()), " y: ", near_up_y, "\n");
+
+                if (position().y + aabb::rect(aabb(aabb::Name::body)).h < near_up_y or
+                    position().y > near_down_y) {
+                    m_near_object_R = nullptr;
+                    m_is_near_wall_R = false;
+                }
+            }
             
             if (!m_is_on_slope and (velocity().y < 0.0F or velocity().y > acceleration().y)) {
                 m_is_on_ground = false;

@@ -1,26 +1,21 @@
 module app.game.entity;
 import app.game.camera;
 import app.game.aabb;
-import core.console;
 import app.game.health;
-import core.sound;
-import core.sprite;
 import app.game.particle_spawn;
 import app.game.trait.aabb;
-import app.game.config.aabb;
 import app.game.config.anim;
+import app.game.config.aabb;
+import app.game.config.entity;
+import core.console;
+import core.sound;
+import core.sprite;
 import core.transform;
+import core.config.sound;
+import core.config.sprite;
+import core.config.transform;
 
 namespace entity {
-    
-    //void Object::draw(std::unique_ptr<Window>& window) {
-    //    sprite::draw(window, m_sprite);
-    //}
-    //void Object::draw_aabb(std::unique_ptr<Window>& window) {        
-    //    for (auto& i : m_aabbs) {
-    //        aabb::draw(window, i);
-    //    }
-    //}
     Object::~Object() {
         //console::log(class_name(), "::~Object() ", entity::to_string(m_type), "\n");
         camera::remove_transform(m_transform);
@@ -55,8 +50,9 @@ namespace entity {
         std::ostringstream oss{};
         oss << in_file.rdbuf();
 
-        const std::string text = oss.str();
-        
+        std::string text = oss.str();
+        std::erase(text, '\r');
+
         if (is_parsed_config(path)) {
             m_config = get_parsed_config(path);
             //console::log(class_name(), "::load_config() ", to_string(m_type), " already loaded\n");

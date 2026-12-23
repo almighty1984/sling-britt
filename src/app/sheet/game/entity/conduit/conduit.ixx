@@ -1,9 +1,10 @@
 export module app.game.entity.conduit;
 import app.game.anim;
-import core.console;
 import app.game.entity;
 import app.game.aabb;
+import core.console;
 import core.sprite;
+import core.types;
 
 export namespace entity {
     class Conduit : public Object {

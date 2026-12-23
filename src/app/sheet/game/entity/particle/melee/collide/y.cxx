@@ -1,7 +1,7 @@
 module app.game.entity.particle.melee;
 
 namespace entity {
-    void ParticleMelee::collide_y(aabb::cInfo our, aabb::cInfo other) {
+    void ParticleMelee::collide_y(cAABBInfo our, cAABBInfo other) {
         if (is_dead() or is_hurting() or m_is_to_erase or
             !other.owner or other.owner->is_dead() or
             !m_parent or m_parent == other.owner or m_parent->is_blocked()) return;

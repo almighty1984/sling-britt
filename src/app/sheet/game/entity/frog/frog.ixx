@@ -1,16 +1,18 @@
 export module app.game.entity.frog;
 import app.config;
 import app.game.anim;
-import core.console;
 import app.game.entity;
 import app.game.aabb;
 import app.game.health;
+import app.game.particle_spawn;
+import core.console;
 import core.line;
-import core.random;
+import core.rng;
 import core.sound;
 import core.transform;
 import core.sprite;
-import app.game.particle_spawn;
+import core.types;
+import std;
 
 export namespace entity {
     class Frog : public Object {
@@ -32,8 +34,8 @@ export namespace entity {
         ~Frog() {
             line::erase(m_tounge_line);
         }        
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override;
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override;
+        void collide_x(cAABBInfo our, cAABBInfo other) override;
+        void collide_y(cAABBInfo our, cAABBInfo other) override;
 
         void state_blocked(cF32 dt) override;
         void state_dead(cF32 dt)    override;
@@ -47,7 +49,7 @@ export namespace entity {
         void state_swim(cF32 dt)    override;
 
         bool hurt(Object* culprit) override {
-            if (m_time_left_hurt > 0) return false;
+            //if (m_time_left_hurt > 0) return false;
             m_time_left_hurt = m_config.time_to_hurt();
 
             if (!culprit or culprit->is_dead()) return false;
@@ -107,7 +109,7 @@ export namespace entity {
 
                     next_state = state::Type::stunned;
 
-                    m_time_to_be_in_state = 40;
+                    m_time_to_be_in_state = 100;
 
                     position_add_y(-2.0F);
                     break;
@@ -219,7 +221,7 @@ export namespace entity {
         void update(cF32 dt) override {
             if (m_is_first_update) {
                 m_is_first_update = false;
-                //sprite_is_leftward(random::number(0, 1) ? true : false);
+                //sprite_is_leftward(rng::integer(0, 1) ? true : false);
             }
 
             if (velocity().x < -0.5F) {
@@ -227,6 +229,8 @@ export namespace entity {
             } else if (velocity().x > 0.5F) {
                 sprite_is_leftward(false);
             }
+
+            m_tounge_start = position() + Vec2F{ 6.0F + (sprite_is_leftward() ? 0.0F : 8.0F), 8.0F };
             
             state_update(dt);
 

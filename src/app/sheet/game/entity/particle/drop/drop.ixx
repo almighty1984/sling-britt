@@ -1,12 +1,14 @@
 export module app.game.entity.particle.drop;
 import app.config;
 import app.game.camera;
-import core.console;
 import app.game.entity.particle;
 import app.game.aabb;
-import core.random;
+import app.game.trait.aabb;
+import core.console;
+import core.rng;
 import core.sprite;
 import core.types;
+import std;
 
 export namespace entity {
     class ParticleDrop : public Particle {        
@@ -20,8 +22,8 @@ export namespace entity {
         }
         const char* class_name() override { return "entity::ParticleDrop"; }
 
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override;
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override;
+        void collide_x(cAABBInfo our, cAABBInfo other) override;
+        void collide_y(cAABBInfo our, cAABBInfo other) override;
 
         void state_idle(cF32 dt)       override;
         void state_ledge(cF32 dt)      override;

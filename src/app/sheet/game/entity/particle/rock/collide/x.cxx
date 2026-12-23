@@ -1,7 +1,7 @@
 module app.game.entity.particle.rock;
 
 namespace entity {
-    void ParticleRock::collide_x(aabb::cInfo our, aabb::cInfo other) {
+    void ParticleRock::collide_x(cAABBInfo our, cAABBInfo other) {
         if (m_parent == other.owner) return;
 
         cVec2F our_UL = aabb::UL(our.id);
@@ -70,6 +70,7 @@ namespace entity {
                 position_add_x(-overlap_x);
 
                 other.owner->velocity_x(our_velocity.x * 0.1F);
+                other.owner->velocity_y(-2.0F);
                 other.owner->hurt(this);
                 velocity_x(our_velocity.x * -0.5F);
                 hurt(other.owner);
@@ -178,6 +179,7 @@ namespace entity {
                 collide_y(our, other);
                 break;
             }
+            default: break;
         }
     }
 }

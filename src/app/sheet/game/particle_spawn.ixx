@@ -168,7 +168,7 @@ export namespace particle {
                     console::log("spawn bubble\n");
                     s_particle_entities.emplace_back(new entity::ParticleBubble);
                     s_particle_entities.back()->load_config("res/entity/particle/bubble.cfg");
-                    //m_entities.back()->direction({ (F32)random::number(0, 1), 0.0F });
+                    //m_entities.back()->direction({ (F32)rng::integer(0, 1), 0.0F });
                     break;
                 }
                 case Type::health: {

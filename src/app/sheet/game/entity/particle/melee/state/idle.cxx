@@ -1,11 +1,11 @@
 module app.game.entity.particle.melee;
 
 namespace entity {
-    void ParticleMelee::state_idle(cF32 dt) {        
+    void ParticleMelee::state_idle(cF32 dt) {
         if (m_is_first_state_update) {
             m_is_first_state_update = false;
             //console::log("run this\n");
-            
+
             if (m_parent and m_parent->state() != state::Type::sling) {
                 sound_position("idle", { position().x - app::config::extent().x / 2.0F,
                                          position().y - app::config::extent().y / 2.0F });
@@ -15,10 +15,14 @@ namespace entity {
 
         for (auto& i : m_aabbs) {
             if (velocity().x < 0.0F) {
-                aabb::is_active(i, aabb::name(i) != aabb::Name::right);
+                if (aabb::name(i) == aabb::Name::right) {
+                    aabb::is_active(i, false);
+                }
             }
             if (velocity().x > 0.0F) {
-                aabb::is_active(i, aabb::name(i) != aabb::Name::left);
+                if (aabb::name(i) == aabb::Name::left) {
+                    aabb::is_active(i, false);
+                }
             }
         }
 

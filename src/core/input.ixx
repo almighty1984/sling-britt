@@ -1,3 +1,6 @@
+module;
+#include <SFML/Window.hpp>
+
 export module core.input;
 import core.console;
 import core.types;
@@ -25,7 +28,7 @@ struct Listener {
 };
 
 std::vector<Listener*> s_listeners;
-std::vector<size_t>    s_unused_ids;
+std::vector<std::size_t>    s_unused_ids;
 
 export namespace input {
     Vec2F mouse{ 0.0F, 0.0F }, mouse_prev{ 0.0F, 0.0F };
@@ -34,7 +37,7 @@ export namespace input {
     bool mouse_moved = false;
     //bool mouse_moved() { return std::abs(mouse.x - mouse_prev.x) <= 0.1F and std::abs(mouse.y - mouse_prev.y) <= 0.1F; }
 
-    constexpr bool is_valid(size_t i) { return (i < s_listeners.size() and s_listeners.at(i)) ? true : false; }
+    constexpr bool is_valid(std::size_t i) { return (i < s_listeners.size() and s_listeners.at(i)) ? true : false; }
 
     void press(cI32 i, input::Key k)      { if (is_valid(i)) s_listeners.at(i)->press(k);                  }
     void release(cI32 i, input::Key k)    { if (is_valid(i)) s_listeners.at(i)->release(k);                }
@@ -168,7 +171,7 @@ export namespace input {
         return true;        
     }
     void clear() {
-        for (size_t i = 0; i < s_listeners.size(); ++i) {
+        for (std::size_t i = 0; i < s_listeners.size(); ++i) {
             erase(i);
         }
         s_listeners.clear();

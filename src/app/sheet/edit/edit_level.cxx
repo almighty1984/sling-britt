@@ -47,7 +47,7 @@ namespace sheet {
             cU8    tile_set     = sprite::tile_set(moving_sprite);
             sprite::erase(moving_sprite);
 
-            for (size_t i = 0; i < sprite::size(); ++i) {                
+            for (std::size_t i = 0; i < sprite::size(); ++i) {                
                 if (sprite::transform(i) == m_level_transform and
                     sprite::offset(i)       == offset               and
                     sprite::layer(i)        == m_layer) {
@@ -341,7 +341,7 @@ namespace sheet {
             if (m_undo_acts.back() == history::Act::place and !m_undo_info_placed.empty()) {
                 console::log("sheet::Edit::undo_last_act undo place\n");
 
-                for (size_t i = 0; i < sprite::size(); ++i) {
+                for (std::size_t i = 0; i < sprite::size(); ++i) {
                     if (sprite::transform(i) == m_level_transform        and
                         sprite::offset(i)       == m_undo_info_placed.back().offset and
                         sprite::layer(i)        == m_undo_info_placed.back().layer) {
@@ -438,7 +438,7 @@ namespace sheet {
             if (m_redo_acts.back() == history::Act::erase and !m_redo_info_erased.empty()) {
                 console::log("sheet::Edit::redo_last_act redo place\n");
 
-                for (size_t i = 0; i < sprite::size(); ++i) {
+                for (std::size_t i = 0; i < sprite::size(); ++i) {
                     if (sprite::transform(i) == m_level_transform and
                         sprite::offset(i) == m_redo_info_erased.back().offset and
                         sprite::layer(i) == m_redo_info_erased.back().layer) {
@@ -492,7 +492,7 @@ namespace sheet {
             } else if (m_redo_acts.back() == history::Act::move and !m_redo_info_moved.empty()) {
                 console::log("sheet::Edit::redo_last_act redo move\n");
                 
-                for (size_t i = 0; i < sprite::size(); ++i) {
+                for (std::size_t i = 0; i < sprite::size(); ++i) {
                     if (sprite::transform(i) == m_level_transform and
                         sprite::offset(i) == m_redo_info_moved.back().offset and
                         sprite::layer(i) == m_redo_info_moved.back().layer) {

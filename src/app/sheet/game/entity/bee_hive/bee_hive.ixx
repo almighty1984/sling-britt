@@ -1,9 +1,11 @@
 export module app.game.entity.bee_hive;
 import app.game.aabb;
 import app.config;
-import core.console;
 import app.game.entity;
 import app.game.particle_spawn;
+import core.console;
+import core.types;
+import std;
 
 export namespace entity {
     class BeeHive : public Object {

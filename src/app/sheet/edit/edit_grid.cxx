@@ -120,11 +120,11 @@ namespace sheet {
             m_grid_transform = -1;
         }*/
 
-        /*for (size_t i = 1; i < m_grid_sprites.size(); ++i) {
+        /*for (std::size_t i = 1; i < m_grid_sprites.size(); ++i) {
             sprite::erase(m_grid_sprites.at(i));
         }
         m_grid_sprites.resize(1);
-        for (size_t i = 1; i < m_grid_map_sprites.size(); ++i) {
+        for (std::size_t i = 1; i < m_grid_map_sprites.size(); ++i) {
             sprite::erase(m_grid_sprites.at(i));
         }
         m_grid_map_sprites.resize(1);*/

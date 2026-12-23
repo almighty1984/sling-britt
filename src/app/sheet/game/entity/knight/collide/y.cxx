@@ -5,7 +5,7 @@ import core.console;
 import app.game.particle_spawn;
 
 namespace entity {
-    void Knight::collide_y(aabb::cInfo our, aabb::cInfo other) {
+    void Knight::collide_y(cAABBInfo our, cAABBInfo other) {
         if (!our.owner or !other.owner or is_dead()) return;
 
         cVec2F      our_UL = aabb::UL(our.id);
@@ -279,6 +279,7 @@ namespace entity {
                 }
                 break;
             }
+            default: break;
         }
     }
 }

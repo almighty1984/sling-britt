@@ -1,7 +1,7 @@
 export module app.game.trait.anim;
+import app.game.anim;
 import core.sprite;
 import core.types;
-import app.game.anim;
 import std;
 
 export namespace anim {

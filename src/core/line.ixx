@@ -194,7 +194,7 @@ std::vector<I32>   s_unused_ids;
 
 
 export namespace line {
-    constexpr bool is_valid(size_t i) { return (i < s_lines.size() and s_lines.at(i)) ? true : false; }
+    constexpr bool is_valid(std::size_t i) { return (i < s_lines.size() and s_lines.at(i)) ? true : false; }
 
     Color screen_color() { return s_screen_color; } void screen_color(Color c) { s_screen_color = c; }
 
@@ -259,9 +259,9 @@ export namespace line {
         );
         return same_layer_object_ids;
     }
-    size_t  size() { return s_lines.size(); }
+    std::size_t  size() { return s_lines.size(); }
 
-    size_t make(cVec2F start, cVec2F end) {
+    std::size_t make(cVec2F start, cVec2F end) {
         Line* object = new Line(start, end);
         if (!s_unused_ids.empty()) {
             object->id(s_unused_ids.back());
@@ -319,7 +319,7 @@ export namespace line {
         window->draw_line(s_lines.at(i)->sf_vertices());
     }
     void draw_in_layer(std::unique_ptr<Window>& window, cU8 layer) {
-        for (size_t i = 0; i < s_lines.size(); ++i) {
+        for (std::size_t i = 0; i < s_lines.size(); ++i) {
             if (is_valid(i) and s_lines.at(i)->layer() == layer) {
                 if (!s_lines.at(i)->is_aabb()) {
                     draw(window, i);
@@ -328,7 +328,7 @@ export namespace line {
         }
     }
     void draw_aabb_in_layer(std::unique_ptr<Window>& window, cU8 layer) {
-        for (size_t i = 0; i < s_lines.size(); ++i) {
+        for (std::size_t i = 0; i < s_lines.size(); ++i) {
             if (is_valid(i) and s_lines.at(i)->layer() == layer) {
                 if (s_lines.at(i)->is_aabb() and !s_lines.at(i)->is_hidden()) {
                     draw(window, i);
@@ -337,7 +337,7 @@ export namespace line {
         }
     }
     void clear() {
-        for (size_t i = 0; i < s_lines.size(); ++i) {
+        for (std::size_t i = 0; i < s_lines.size(); ++i) {
             //console::log("line::clear erasing ", i, "\n");
             erase(i);
         }

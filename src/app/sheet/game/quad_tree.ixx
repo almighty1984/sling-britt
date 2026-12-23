@@ -168,8 +168,8 @@ void resolve_dynamic(cI32 a, cI32 b, float dt) {
     //aabb::owner(a)->position(a_position + a_velocity * t * dt);
     //aabb::owner(b)->position(b_position + b_velocity * t * dt);
 
-    aabb::cInfo a_info = { a, aabb::owner(a) };
-    aabb::cInfo b_info = { b, aabb::owner(b) };
+    cAABBInfo a_info = { a, aabb::owner(a) };
+    cAABBInfo b_info = { b, aabb::owner(b) };
                                   
     aabb::owner(a)->collide_y(a_info, b_info);
     aabb::owner(b)->collide_y(b_info, a_info);
@@ -233,8 +233,6 @@ cF32 size_at_depth(cU8 d) {
 }
 
 export class QuadTree {
-    friend class QuadTree;
-
     I32 m_id    = 0;
     U16 m_depth = 0;
 
@@ -309,9 +307,9 @@ public:
     cF32 w() const { return m_rect.w; }
     cF32 h() const { return m_rect.h; }
 
-    size_t depth_at(cI32 aabb) {
+    std::size_t depth_at(cI32 aabb) {
         if (m_is_parent) {
-            for (size_t i = 0; i < 4; ++i) {
+            for (std::size_t i = 0; i < 4; ++i) {
                 if (m_child[i] and
                     aabb::UL(aabb).x + camera::position.x > m_child[i]->x() and
                     aabb::DR(aabb).x + camera::position.x < m_child[i]->x() + m_child[i]->w() and
@@ -323,9 +321,9 @@ public:
         }
         return m_depth;
     }    
-    size_t id_at(cI32 aabb) {
+    std::size_t id_at(cI32 aabb) {
         if (m_is_parent) {
-            for (size_t i = 0; i < 4; ++i) {
+            for (std::size_t i = 0; i < 4; ++i) {
                 if (m_child[i] and
                     aabb::UL(aabb).x + camera::position.x > m_child[i]->x() and
                     aabb::DR(aabb).x + camera::position.x < m_child[i]->x() + m_child[i]->w() and
@@ -339,7 +337,7 @@ public:
     }
     std::vector<I32>& aabbs_at(cI32 aabb) {
         if (m_is_parent) {
-            for (size_t i = 0; i < 4; ++i) {
+            for (std::size_t i = 0; i < 4; ++i) {
                 if (m_child[i] and
                     aabb::UL(aabb).x + camera::position.x > m_child[i]->x() and
                     aabb::DR(aabb).x + camera::position.x < m_child[i]->x() + m_child[i]->w() and
@@ -380,7 +378,7 @@ public:
 
         // Already split: try to put the object into a child.
         if (m_is_parent) {
-            for (size_t i = 0; i < 4; ++i) {
+            for (std::size_t i = 0; i < 4; ++i) {
                 if (m_child[i]->insert(aabb)) {
                     return true;
                 }
@@ -412,7 +410,7 @@ public:
             for (const auto& kept_aabb : kept_aabbs) {
                 bool is_inserted_into_child = false;
 
-                for (size_t i = 0; i < 4; ++i) {
+                for (std::size_t i = 0; i < 4; ++i) {
                     if (m_child[i]->insert(kept_aabb)) {
                         is_inserted_into_child = true;
                         break;
@@ -545,7 +543,7 @@ public:
         }
 
         if (m_is_parent) {
-            for (size_t i = 0; i < 4; ++i)
+            for (std::size_t i = 0; i < 4; ++i)
                 m_child[i]->query(aabb, results);
         }
     }
@@ -572,8 +570,8 @@ public:
                     
                 auto lambda_check_overlap_x = [&]() {
                     if (is_aabb_colliding_x(aabb_a, aabb_b)) {
-                        aabb::cInfo a_info = { aabb_a, aabb::owner(aabb_a) };
-                        aabb::cInfo b_info = { aabb_b, aabb::owner(aabb_b) };
+                        cAABBInfo a_info = { aabb_a, aabb::owner(aabb_a) };
+                        cAABBInfo b_info = { aabb_b, aabb::owner(aabb_b) };
                     
                         aabb::owner(aabb_a)->collide_x(a_info, b_info);
                         aabb::owner(aabb_b)->collide_x(b_info, a_info);
@@ -581,8 +579,8 @@ public:
                 };
                 auto lambda_check_overlap_y = [&]() {
                     if (is_aabb_colliding_y(aabb_a, aabb_b)) {
-                        aabb::cInfo a_info = { aabb_a, aabb::owner(aabb_a) };
-                        aabb::cInfo b_info = { aabb_b, aabb::owner(aabb_b) };
+                        cAABBInfo a_info = { aabb_a, aabb::owner(aabb_a) };
+                        cAABBInfo b_info = { aabb_b, aabb::owner(aabb_b) };
                                                       
                         aabb::owner(aabb_a)->collide_y(a_info, b_info);
                         aabb::owner(aabb_b)->collide_y(b_info, a_info);
@@ -601,7 +599,7 @@ public:
         }
 
         if (m_is_parent) {
-            for (size_t i = 0; i < 4; ++i)
+            for (std::size_t i = 0; i < 4; ++i)
                 m_child[i]->check_collisions(dt);
         }
     }

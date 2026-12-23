@@ -1,5 +1,5 @@
 module app.game.entity.frog;
-import core.random;
+import core.rng;
 
 namespace entity {
     void Frog::state_swim(cF32 dt) {
@@ -11,7 +11,7 @@ namespace entity {
             reset_anim("idle");
             line::is_hidden(m_tounge_line, true);
 
-            direction_x(random::number(0, 1) ? -1.0F : 1.0F);
+            direction_x(rng::integer(0, 1) ? -1.0F : 1.0F);
         }
         //console::log("num jumps: ", (int)m_num_jumps, "\n");
 

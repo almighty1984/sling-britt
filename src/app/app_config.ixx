@@ -26,17 +26,18 @@ export namespace app::config {
         std::ostringstream oss{};
         oss << in_file.rdbuf();
         std::string text = oss.str();
+        std::erase(text, '\r');
 
-        const size_t app_label = text.find("App", 0);
+        const std::size_t app_label = text.find("App", 0);
         if (app_label != std::string::npos) {
             if (text.find("{", app_label) != std::string::npos) {
-                const size_t app_open = text.find("{", app_label) + 1;
+                const std::size_t app_open = text.find("{", app_label) + 1;
 
-                const size_t app_close = text.find("\n}", app_open);
+                const std::size_t app_close = text.find("\n}", app_open);
                 if (app_close != std::string::npos) {
-                    const size_t start_sheet_label = text.find("start_sheet", app_open);
-                    size_t end_line = text.find("\n", start_sheet_label);
-                    size_t start_sheet_start = text.find("=", start_sheet_label);
+                    const std::size_t start_sheet_label = text.find("start_sheet", app_open);
+                    std::size_t end_line = text.find("\n", start_sheet_label);
+                    std::size_t start_sheet_start = text.find("=", start_sheet_label);
                     if (start_sheet_start < end_line) {
                         ++start_sheet_start;
                         while (text.at(start_sheet_start) == '	' or text.at(start_sheet_start) == ' ') {
@@ -50,17 +51,17 @@ export namespace app::config {
                 }
             }
         }
-        const size_t window_label = text.find("Window", 0);
+        const std::size_t window_label = text.find("Window", 0);
         if (window_label != std::string::npos) {
             if (text.find("{", window_label) != std::string::npos) {
-                const size_t window_open = text.find("{", window_label) + 1;
+                const std::size_t window_open = text.find("{", window_label) + 1;
 
-                const size_t window_close = text.find("\n}", window_open);
+                const std::size_t window_close = text.find("\n}", window_open);
                 if (window_close != std::string::npos) {
 
-                    const size_t scale_label = text.find("scale", window_open);
-                    size_t end_line = text.find("\n", scale_label);
-                    size_t scale_start = text.find("=", scale_label);
+                    const std::size_t scale_label = text.find("scale", window_open);
+                    std::size_t end_line = text.find("\n", scale_label);
+                    std::size_t scale_start = text.find("=", scale_label);
                     if (scale_start < end_line) {
                         ++scale_start;
                         while (text.at(scale_start) == '	' or text.at(scale_start) == ' ') {
@@ -72,24 +73,24 @@ export namespace app::config {
                         s_scale = std::stoi(scale_str);
                     }
 
-                    const size_t extent_label = text.find("extent", window_open);
+                    const std::size_t extent_label = text.find("extent", window_open);
                     if (extent_label < window_close) {
-                        const size_t end_line = text.find("\n", extent_label);
-                        size_t extent_start = text.find("=", extent_label);
+                        const std::size_t end_line = text.find("\n", extent_label);
+                        std::size_t extent_start = text.find("=", extent_label);
                         if (extent_start < end_line) {
-                            const size_t extent_open = text.find("{", extent_start);
-                            const size_t extent_close = text.find("}", extent_start);
+                            const std::size_t extent_open = text.find("{", extent_start);
+                            const std::size_t extent_close = text.find("}", extent_start);
 
                             if (extent_open < end_line and extent_close < end_line) {
-                                size_t value_0 = extent_open + 1;
+                                std::size_t value_0 = extent_open + 1;
                                 while (text.at(value_0) == '	' or text.at(value_0) == ' ') ++value_0;
-                                const size_t comma_0 = text.find(",", value_0);
+                                const std::size_t comma_0 = text.find(",", value_0);
                                 if (comma_0 < end_line) {
                                     s_extent.x = std::stoi(text.substr(value_0, comma_0 - value_0));
                                 }
-                                size_t value_1 = comma_0 + 1;
+                                std::size_t value_1 = comma_0 + 1;
                                 while (text.at(value_1) == '	' or text.at(value_1) == ' ') ++value_1;
-                                size_t value_1_end = extent_close;
+                                std::size_t value_1_end = extent_close;
                                 while (text.at(value_1_end) == '	' or text.at(value_1_end) == ' ') --value_1_end;
 
                                 s_extent.y = std::stof(text.substr(value_1, value_1_end - value_1));
@@ -103,9 +104,19 @@ export namespace app::config {
                 }
             }
         }
-
-        
-
         return true;
+    }
+
+    template<typename T>
+    void read_bin(std::istream& stream, T& value) {
+        static_assert(std::is_trivially_copyable_v<T>, "app::config::read_bin() type must be trivially copyable");
+        stream.read(reinterpret_cast<char*>(&value), sizeof(T));
+        if (!stream) {
+            throw std::runtime_error("app::config::read_bin() failed to read binary data");
+        }
+    }
+    template<typename T>
+    void write_bin(std::ofstream& file, const T& value) {
+        file.write(reinterpret_cast<const char*>(&value), sizeof(T));
     }
 }

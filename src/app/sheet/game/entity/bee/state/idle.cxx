@@ -1,5 +1,5 @@
 module app.game.entity.bee;
-import core.random;
+import core.rng;
 
 namespace entity {
     void Bee::state_idle(cF32 dt) {        
@@ -7,12 +7,12 @@ namespace entity {
             m_is_first_state_update = false;
 
             if (m_prev_state == state::Type::none or m_prev_state == state::Type::dead) {
-                m_target.x = start_position_on_level().x + (random::number(0, 1) ? -m_range.x : m_range.x);
-                m_target.y = start_position_on_level().y + (random::number(0, 1) ? -m_range.y : m_range.y);                
+                m_target.x = start_position_on_level().x + (rng::integer(0, 1) ? -m_range.x : m_range.x);
+                m_target.y = start_position_on_level().y + (rng::integer(0, 1) ? -m_range.y : m_range.y);                
             }
 
-            //m_time_to_be_in_state = 60 + random::number(0, 20);
-            //m_time_left_until_next_state = 60 + random::number(0, 20);
+            //m_time_to_be_in_state = 60 + rng::integer(0, 20);
+            //m_time_left_until_next_state = 60 + rng::integer(0, 20);
             //console::log(class_name(), "::state_idle() time to be in state: ", m_time_to_be_in_state, "\n");
             for (auto& i : m_aabbs) {
                 aabb::is_active(i, true);
@@ -27,7 +27,7 @@ namespace entity {
             set_anim("idle");
             m_sensed.clear();
 
-            F32 rand_acc = 0.04F + random::number(0, 10) / 100.0F;
+            F32 rand_acc = 0.04F + rng::integer(0, 10) / 100.0F;
             console::log(class_name(), "::state_idle() rand acc: ", rand_acc, "\n");
 
             cVec2F acc = { rand_acc, rand_acc };
@@ -138,7 +138,7 @@ namespace entity {
                     //m_time_left_to_react = 1;
                 //}
 
-                m_time_left_to_react = random::number(1, 40);
+                m_time_left_to_react = rng::integer(1, 40);
                 m_sensed.clear();
                 console::log(class_name(), "::state_idle() sensed player ", (int)m_time_left_to_react, "\n");
                 return;

@@ -1,9 +1,10 @@
 export module app.game.entity.lever;
 import app.game.anim;
-import core.console;
 import app.game.entity;
 import app.game.aabb;
+import core.console;
 import core.sprite;
+import core.types;
 
 export namespace entity {
     class TriggerLever : public Object {
@@ -37,7 +38,7 @@ export namespace entity {
         void state_left(cF32 dt) override;
         void state_right(cF32 dt) override;
         void state_dead(cF32 dt) override;
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override {
+        void collide_x(cAABBInfo our, cAABBInfo other) override {
             if (!our.owner or !other.owner or !other.owner->parent()) return;
             //console::log("Lever collide_x ", (int)m_time_left_dead, "\n");
             cType other_type = other.owner->type();
@@ -53,9 +54,10 @@ export namespace entity {
                     }
                     break;
                 }
+                default: break;
             }            
         }
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override {
+        void collide_y(cAABBInfo our, cAABBInfo other) override {
             //collide_x(our, other);
         }
         void update(cF32 dt) override {

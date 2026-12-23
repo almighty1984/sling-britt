@@ -1,11 +1,14 @@
 export module app.game.entity.particle.pebble;
 import app.config;
-import core.console;
 import app.game.entity.particle;
 import app.game.aabb;
-import core.random;
+import app.game.trait.aabb;
+import core.console;
+import core.rng;
 import core.sound;
 import core.sprite;
+import core.types;
+import std;
 
 export namespace entity {
     class ParticlePebble : public Particle {
@@ -16,7 +19,7 @@ export namespace entity {
         void state_idle(cF32 dt) override {
             if (m_is_first_state_update) {
                 m_is_first_state_update = false;
-                //m_time_left_alive = m_config.time_to_be_alive + random::number(0, 50);
+                //m_time_left_alive = m_config.time_to_be_alive + rng::integer(0, 50);
                 //console::log(class_name(), "::state_idle() m_time_left_alive: ", m_time_left_alive, "\n");
 
                 for (auto& i : m_aabbs) {
@@ -51,7 +54,7 @@ export namespace entity {
                 m_is_to_erase = true;
             }
         }
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override;
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override;
+        void collide_x(cAABBInfo our, cAABBInfo other) override;
+        void collide_y(cAABBInfo our, cAABBInfo other) override;
     };
 }

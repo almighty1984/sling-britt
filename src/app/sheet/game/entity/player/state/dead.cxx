@@ -2,6 +2,7 @@ module app.game.entity.player;
 import core.console;
 import app.game.health;
 import app.game.particle_spawn;
+import std;
 
 namespace entity {
     void Player::state_dead(cF32 dt) {

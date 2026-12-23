@@ -1,5 +1,5 @@
 module app.game.entity.bee;
-import core.random;
+import core.rng;
 
 namespace entity {
     void Bee::state_dead(cF32 dt) {
@@ -7,7 +7,7 @@ namespace entity {
             m_is_first_state_update = false;
             
             sound_stop("idle");
-            m_time_left_dead = m_config.time_to_be_dead() + random::number(0, 100);
+            m_time_left_dead = m_config.time_to_be_dead() + rng::integer(0, 100);
             sprite_is_hidden(true);
             for (auto& i : m_aabbs) {
                 aabb::is_active(i, false);

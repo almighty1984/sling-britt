@@ -25,9 +25,9 @@ std::vector<std::unique_ptr<Music>> s_music;
 #define IS_VALID(i) i >= 0 and i < s_music.size() and s_music.at(i)
 
 export namespace music {
-    //std::unique_ptr<Music>& get(size_t i) { return s_music.at(i); }
-    bool    is_valid(size_t i) { return (i >= 0 and i < s_music.size() and s_music.at(i)) ? true : false; }
-    size_t  size() { return s_music.size(); }
+    //std::unique_ptr<Music>& get(std::size_t i) { return s_music.at(i); }
+    bool    is_valid(std::size_t i) { return (i >= 0 and i < s_music.size() and s_music.at(i)) ? true : false; }
+    std::size_t  size() { return s_music.size(); }
 
     cI32 make(const std::filesystem::path& path) {
         s_music.emplace_back(std::make_unique<Music>(path));

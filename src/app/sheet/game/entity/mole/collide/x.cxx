@@ -3,7 +3,7 @@ import core.console;
 import app.game.aabb;
 
 namespace entity {
-    void Mole::collide_x(aabb::cInfo our, aabb::cInfo other) {
+    void Mole::collide_x(cAABBInfo our, cAABBInfo other) {
         if (is_dead() or !other.owner or other.owner->is_dead()) return;
 
         entity::cType other_type = other.owner->type();
@@ -167,6 +167,7 @@ namespace entity {
                 //collide_y(our, other);
                 break;
             }
+            default: break;
         }
     }
 }

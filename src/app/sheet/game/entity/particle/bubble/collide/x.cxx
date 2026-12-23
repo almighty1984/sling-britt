@@ -1,7 +1,7 @@
 module app.game.entity.particle.bubble;
 
 namespace entity {
-    void ParticleBubble::collide_x(aabb::cInfo our, aabb::cInfo other) {
+    void ParticleBubble::collide_x(cAABBInfo our, cAABBInfo other) {
         if (is_dead()) return;
 
         //collide_y(our, other);
@@ -50,6 +50,7 @@ namespace entity {
                 direction_x(0.0F);
                 break;
             }
+            default: break;
         }
     }
 }

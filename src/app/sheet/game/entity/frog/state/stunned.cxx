@@ -3,10 +3,8 @@ module app.game.entity.frog;
 namespace entity {
     void Frog::state_stunned(cF32 dt) {
         if (m_is_first_state_update) {
-            m_is_first_state_update = false;
-            
+            m_is_first_state_update = false;            
             //m_sensed.clear();
-
             //m_sensed_offset = {};
             reset_anim("stunned");
             for (auto& i : m_aabbs) {
@@ -21,8 +19,6 @@ namespace entity {
         line::is_hidden(m_tounge_line, true);
 
         velocity_add_y(acceleration().y);
-
-
 
         console::log(class_name(), "::state_stunned() time left: ", m_time_left_until_next_state, "\n");
 

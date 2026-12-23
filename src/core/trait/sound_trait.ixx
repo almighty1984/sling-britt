@@ -34,7 +34,6 @@ export namespace sound {
         bool sound_is_paused(const std::string& s)          const { return sound::is_paused(sound(s));   }
         bool sound_is_playing(const std::string& s)         const { return sound::is_playing(sound(s));  }
         bool sound_is_stopped(const std::string& s)         const { return sound::is_stopped(sound(s));  }
-    };    
-    std::map<std::string, I32> parse_config(const std::string& text);
+    };
 }
 

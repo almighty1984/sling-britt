@@ -1,7 +1,7 @@
 module app.game.entity.particle.drop;
 
 namespace entity {
-    void ParticleDrop::collide_x(aabb::cInfo our, aabb::cInfo other) {
+    void ParticleDrop::collide_x(cAABBInfo our, cAABBInfo other) {
         if (other.owner == m_parent/* or m_state == state::Type::dead*/) return;
 
         //if (m_state == state::Type::dead or m_next_state == state::Type::dead) return;
@@ -179,12 +179,20 @@ namespace entity {
             case Type::clip_ledge_L_50:
             case Type::clip_ledge_R_50:
             case Type::clip_L_50:
-            case Type::clip_LD:            
+            case Type::clip_LU:
+            case Type::clip_LD:
             case Type::clip_R_50:
+            case Type::clip_RU:
             case Type::clip_RD:
             case Type::clip_L:
             case Type::clip_R:
-            case Type::clip_LR: {                
+            case Type::clip_LR: {
+                if ((our_velocity.x < 0.0F and other_type == Type::clip_LU) or
+                    (our_velocity.x > 0.0F and other_type == Type::clip_RU)
+                    ) {
+                    return;
+                }
+
                 //if (other_name == aabb::Name::down) {
                 //    return;
                 //}
@@ -206,13 +214,13 @@ namespace entity {
                     return;
                 }*/
 
-                //if (m_original_parent_position_on_level.x == 0.0F) {
+                //if (m_original_object_D_position_on_level.x == 0.0F) {
                     //console::log(class_name(), "::collide_x() ", to_string(other_type), "\n");
 
                     //if (is_level_geometry(other_type)) {
-                    //    m_original_parent_position_on_level.x = other.owner->start_offset().x;
+                    //    m_original_object_D_position_on_level.x = other.owner->start_offset().x;
                     //} else {
-                    //    m_original_parent_position_on_level.x = other_UL.x + camera::position.x;
+                    //    m_original_object_D_position_on_level.x = other_UL.x + camera::position.x;
                     //}
 
                     //m_original_position_on_level.x = our_UL.x + camera::position.x - overlap_x;
@@ -273,7 +281,7 @@ namespace entity {
                 velocity_x(0.0F);
                 move_velocity_x(0.0F);
 
-                //m_time_left_dead = random::number(80, 100);
+                //m_time_left_dead = rng::integer(80, 100);
                 //m_time_left_dead = 100;
 
                 m_time_in_state = 0;
@@ -291,11 +299,11 @@ namespace entity {
 
 
                 //if (is_level_geometry(other_type)) {
-                //    //m_original_parent_position_on_level.x = other.owner->start_offset().x;
-                //    m_original_parent_position_on_level = other.owner->start_offset();
+                //    //m_original_object_D_position_on_level.x = other.owner->start_offset().x;
+                //    m_original_object_D_position_on_level = other.owner->start_offset();
                 //} else {
-                //    //m_original_parent_position_on_level.x = other_UL.x + camera::position.x;
-                //    m_original_parent_position_on_level = other_UL + camera::position + other_velocity;
+                //    //m_original_object_D_position_on_level.x = other_UL.x + camera::position.x;
+                //    m_original_object_D_position_on_level = other_UL + camera::position + other_velocity;
                 //}
 
                 F32 offset_x = 0.0F;
@@ -333,6 +341,7 @@ namespace entity {
                 collide_y(our, other);
                 break;
             }
+            default: break;
         }
     }
 }

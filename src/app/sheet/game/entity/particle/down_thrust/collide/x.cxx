@@ -3,7 +3,7 @@ import app.config;
 import app.game.particle_spawn;
 
 namespace entity {
-    void ParticleDownThrust::collide_x(aabb::cInfo our, aabb::cInfo other) {
+    void ParticleDownThrust::collide_x(cAABBInfo our, cAABBInfo other) {
         if (is_dead() or !m_parent or m_parent == other.owner or other.owner->is_dead()) return;
 
         cVec2F our_UL = aabb::UL(our.id);
@@ -122,6 +122,7 @@ namespace entity {
                 velocity_y(our_velocity.x / 2.0F);
                 break;
             }
+            default: break;
         }
     }
 }

@@ -1,26 +1,26 @@
 export module core.types;
 import std;
 
-export using   U8 =       unsigned char;
-export using  cU8 = const unsigned char;
-export using  U16 =       unsigned short;
-export using cU16 = const unsigned short;
-export using  U32 =       unsigned int;
-export using cU32 = const unsigned int;
-export using  U64 =       unsigned long;
-export using cU64 = const unsigned long;
-export using   I8 =       char;
-export using  cI8 = const char;
-export using  I16 =       short;
-export using cI16 = const short;
-export using  I32 =       int;
-export using cI32 = const int;
-export using  I64 =       long;
-export using cI64 = const long;
-export using  F32 =       float;
-export using cF32 = const float;
-export using  F64 =       double;
-export using cF64 = const double;
+export using   U8 =       std::uint8_t;
+export using  cU8 = const std::uint8_t;
+export using  U16 =       std::uint16_t;
+export using cU16 = const std::uint16_t;
+export using  U32 =       std::uint32_t;
+export using cU32 = const std::uint32_t;
+export using  U64 =       std::uint64_t;
+export using cU64 = const std::uint64_t;
+export using   I8 =       std::int8_t;
+export using  cI8 = const std::int8_t;
+export using  I16 =       std::int16_t;
+export using cI16 = const std::int16_t;
+export using  I32 =       std::int32_t;
+export using cI32 = const std::int32_t;
+export using  I64 =       std::int64_t;
+export using cI64 = const std::int64_t;
+export using  F32 =       std::float_t;
+export using cF32 = const std::float_t;
+export using  F64 =       std::double_t;
+export using cF64 = const std::double_t;
 
 export constexpr U16 U16_MAX            = 65535;
 export constexpr  U8 NUM_VISIBLE_LAYERS =    15;
@@ -106,7 +106,7 @@ export namespace anim {
         melee,
         right, rise, run,
         slide_ground, sling, skid, sprint, stunned, swim,
-        wall_slide,
+        wall_slide, walk,
         upended
     };
     using cType = const Type;
@@ -140,6 +140,7 @@ export namespace anim {
         case Type::swim:         return "swim";
         case Type::sling:        return "sling";
         case Type::wall_slide:   return "wall_slide";
+        case Type::walk:         return "walk";
         case Type::upended:      return "upended";
         default:                 return "";
         }
@@ -173,6 +174,7 @@ export namespace anim {
         { "swim"         , Type::swim         },
         { "sling"        , Type::sling        },
         { "wall_slide"   , Type::wall_slide   },
+        { "walk"         , Type::walk         },
         { "upended"      , Type::upended      }
     };
     cType string_to_type(const std::string& s) {
@@ -188,7 +190,9 @@ export namespace entity {
         none = 0,
         arch_L_1x1, arch_R_1x1, arch_L_2x1_0, arch_L_2x1_1, arch_R_2x1_0, arch_R_2x1_1,
         bee, bee_hive, brick, bridge, /*bridge_L, bridge_R,*/ bug,
-        clip, clip_D, clip_D_50, clip_LD, clip_RD, clip_L, clip_L_50, clip_R, clip_R_50, clip_ledge, clip_ledge_L, clip_ledge_R, clip_ledge_L_50, clip_ledge_R_50, clip_U, clip_U_50, clip_UD, clip_LR,
+        clip, clip_U, clip_UD, clip_D, clip_U_50, clip_D_50,
+        clip_ledge, clip_ledge_L, clip_ledge_R, clip_ledge_L_50, clip_ledge_R_50,
+        clip_L, clip_LU, clip_LD, clip_L_50, clip_LR, clip_R, clip_RU, clip_RD, clip_R_50,
         coin,
         conduit_UD, conduit_LR,
         conduit_corner_UL, conduit_corner_UR, conduit_corner_DL, conduit_corner_DR,
@@ -239,7 +243,7 @@ export namespace entity {
     }
     bool is_clip(cType t) {
         return t == Type::clip or t == Type::clip_U or t == Type::clip_U_50 or t == Type::clip_D or t == Type::clip_U_50 or
-               t == Type::clip_L or t == Type::clip_L_50 or t == Type::clip_R or t == Type::clip_R_50 or t == Type::clip_LR or t == Type::clip_LD or t == Type::clip_RD or
+               t == Type::clip_L or t == Type::clip_LU or t == Type::clip_L_50 or t == Type::clip_R or t == Type::clip_RU or t == Type::clip_R_50 or t == Type::clip_LR or t == Type::clip_LD or t == Type::clip_RD or
                t == Type::clip_UD or
                t == Type::clip_ledge or t == Type::clip_ledge_L or t == Type::clip_ledge_R or t == Type::clip_ledge_L_50 or t == Type::clip_ledge_R_50;
     }    
@@ -297,8 +301,10 @@ export namespace entity {
         { "bug"                     , Type::bug                     },
         { "clip"                    , Type::clip                    },
         { "clip_L"                  , Type::clip_L                  },
+        { "clip_LU"                 , Type::clip_LU                 },
         { "clip_L_50"               , Type::clip_L_50               },
         { "clip_R"                  , Type::clip_R                  },
+        { "clip_RU"                 , Type::clip_RU                 },
         { "clip_R_50"               , Type::clip_R_50               },
         { "clip_D"                  , Type::clip_D                  },
         { "clip_D_50"               , Type::clip_D_50               },
@@ -443,8 +449,10 @@ export namespace entity {
             case Type::bug:                      return "bug";
             case Type::clip:                     return "clip";
             case Type::clip_L:                   return "clip_L";
+            case Type::clip_LU:                  return "clip_LU";
             case Type::clip_L_50:                return "clip_L_50";
             case Type::clip_R:                   return "clip_R";
+            case Type::clip_RU:                  return "clip_RU";
             case Type::clip_R_50:                return "clip_R_50";
             case Type::clip_D:                   return "clip_D";
             case Type::clip_D_50:                return "clip_D_50";
@@ -570,14 +578,14 @@ export namespace entity {
     U16 number_in_type(cType t) {
         auto type_str = to_string(t);
         while (type_str.find('_') != std::string::npos) {
-            size_t pos = type_str.find('_');
+            std::size_t pos = type_str.find('_');
             type_str.erase(0, pos + 1);
         }
         return std::stoi(type_str);
     }
     U16 number_in_type(std::string& t) {        
         while (t.find('_') != std::string::npos) {
-            size_t pos = t.find('_');
+            std::size_t pos = t.find('_');
             t.erase(0, pos + 1);
         }
         return std::stoi(t);
@@ -724,7 +732,7 @@ export namespace sheet {
         none = 0, edit, game, menu_options, menu_start, overlay
     };
     using cType = const Type;
-    Type type_from(const std::string_view& s) {
+    Type type_from(const std::string& s) {
         if      (s == "edit")         return Type::edit;
         else if (s == "game")         return Type::game;
         else if (s == "menu_options") return Type::menu_options;
@@ -751,7 +759,7 @@ export namespace start {
         U8   number = 0;
     };
     using cInfo = const Info;
-    Type from_string(const char* s) {
+    Type from_string(const std::string& s) {
         if      (s == "center") return Type::center;
         else if (s == "L_0")    return Type::L_0;
         else if (s == "R_0")    return Type::R_0;
@@ -816,8 +824,8 @@ struct Rect {
     Rect() {}
     Rect(T in_x, T in_y, T in_w, T in_h) : x(in_x), y(in_y), w(in_w), h(in_h) {}
     Rect& operator =(const Rect& other) { x = other.x, y = other.y, w = other.w, h = other.h; return *this; }    
-    template<typename T>
-    Rect& operator *=(const T scalar) { x *= scalar, y *= scalar, w *= scalar, h *= scalar; return *this; }
+    template<typename S>
+    Rect& operator *=(const S scalar) { x *= scalar, y *= scalar, w *= scalar, h *= scalar; return *this; }
     bool operator ==(const Rect& other) const { return (x == other.x and y == other.y and w == other.w and h == other.h); }
     bool operator !=(const Rect& other) const { return !operator==(other); }
 
@@ -854,16 +862,16 @@ struct Vec2 {
     Vec2 operator -(const Vec2& other)  const { return { x - other.x, y - other.y }; }
     Vec2 operator -()                   const { return { -x, -y }; }
     Vec2 operator *(const Vec2& other)  const { return { x * other.x, y * other.y }; }
-    template<typename T>
-    Vec2 operator *(const T scalar)     const { return { x * scalar, y * scalar }; }
-    template<typename T>
-    Vec2 operator /(const T scalar)     const { return { x / scalar, y / scalar }; }
+    template<typename S>
+    Vec2 operator *(const S scalar)     const { return { x * scalar, y * scalar }; }
+    template<typename S>
+    Vec2 operator /(const S scalar)     const { return { x / scalar, y / scalar }; }
     bool operator ==(const Vec2& other) const { return x == other.x and y == other.y; }
     bool operator !=(const Vec2& other) const { return !operator==(other); }
-    template<typename T>
-    bool operator ==(const T value)     const { return x == value and y == value; }
-    template<typename T>
-    bool operator !=(const T value)     const { return !operator==(value); }
+    template<typename V>
+    bool operator ==(const V value)     const { return x == value and y == value; }
+    template<typename V>
+    bool operator !=(const V value)     const { return !operator==(value); }
     bool operator <(const Vec2& other)  const { return y < other.y or x < other.x; }
 };
 
@@ -881,16 +889,16 @@ struct Vec3 {
     Vec3  operator  -(const Vec3& other) const { return { x - other.x, y - other.y, z - other.z }; }
     Vec3  operator  -()                  const { return { -x, -y, -z }; }
     Vec3  operator  *(const Vec3& other) const { return { x * other.x, y * other.y, z * other.z }; }
-    template<typename T>
-    Vec3  operator  *(const T scalar)    const { return { x * scalar, y * scalar, z * scalar }; }
-    template<typename T>
-    Vec3  operator  /(const T scalar)    const { return { x / scalar, y / scalar, z / scalar }; }
+    template<typename S>
+    Vec3  operator  *(const S scalar)    const { return { x * scalar, y * scalar, z * scalar }; }
+    template<typename S>
+    Vec3  operator  /(const S scalar)    const { return { x / scalar, y / scalar, z / scalar }; }
     bool  operator ==(const Vec3& other) const { return x == other.x and y == other.y and z == other.z; }
     bool  operator !=(const Vec3& other) const { return !operator==(other); }
-    template<typename T>
-    bool  operator ==(const T value)     const { return x == value and y == value and z == value; }
-    template<typename T>
-    bool  operator !=(const T value)     const { return !operator==(value); }
+    template<typename V>
+    bool  operator ==(const V value)     const { return x == value and y == value and z == value; }
+    template<typename V>
+    bool  operator !=(const V value)     const { return !operator==(value); }
     bool  operator  <(const Vec3& other) const { return z < other.z or y < other.y or x < other.x; }
 };
 
@@ -921,8 +929,8 @@ export struct Color {
        b = 127;
     bool operator ==(const Color& other) { return (r == other.r and g == other.g and b == other.b); }
     bool operator !=(const Color& other) { return !operator==(other); }
-    template<typename T>
-    Color operator /(const T scalar) const {
+    template<typename S>
+    Color operator /(const S scalar) const {
         F32 float_scalar = scalar;
         Vec3F float_color = { r / float_scalar, g / float_scalar, b / float_scalar };
                 

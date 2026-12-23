@@ -33,7 +33,8 @@ public:
         U32 video_h = h * scale;
         m_sf_window = sf::RenderWindow(sf::VideoMode({ video_w, video_h }), title, sf::Style::Default, sf::State::Windowed);
         sf::View sf_view(sf::FloatRect{ {0.0F, 0.0F}, {(F32)(video_w), (F32)(video_h) } });
-        m_sf_window.setView(sf_view);        
+        m_sf_window.setView(sf_view);
+        //m_sf_window.requestFocus();
         m_screen_shader.load("res/shader/test.vert", "res/shader/test.frag");
     }
     

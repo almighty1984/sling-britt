@@ -3,7 +3,7 @@ import app.config;
 import app.game.particle_spawn;
 
 namespace entity {
-    void ParticleBrick::collide_y(aabb::cInfo our, aabb::cInfo other) {
+    void ParticleBrick::collide_y(cAABBInfo our, cAABBInfo other) {
         if (!other.owner) return;
 
         cVec2F our_UL       = aabb::UL(our.id);
@@ -106,6 +106,8 @@ namespace entity {
             }
             case Type::clip_U:
             case Type::clip_U_50:
+            case Type::clip_LU:
+            case Type::clip_RU:
             case Type::slope_U:
             case Type::spring_U: {
                 //if (our_UL.y > other_UL.y) return;
@@ -114,7 +116,7 @@ namespace entity {
                     if (other_state == state::Type::dead and other.owner->time_in_state() < 2) {
                         F32 diff_x = position_on_level().x - (other.owner->start_offset().x + 16.0F);
                         if (diff_x == 0.0F) {
-                            diff_x = random::number(-1, 1) / 10.0F;
+                            diff_x = rng::integer(-1, 1) / 10.0F;
                         }
                         //console::log(class_name(), " diff_x: ", diff_x, " vel y: ", velocity().y, "\n");
                         velocity_x(diff_x * 0.1F);
@@ -329,6 +331,7 @@ namespace entity {
                 }
                 break;
             }
+            default: break;
         }
         if (is_to_play_bounce) {
             F32 abs_vel_y = std::abs(our_velocity.y) / 3.0F;
@@ -339,7 +342,7 @@ namespace entity {
                 }
                 pitch = abs_vel_y;
             }
-            sound_pitch("bounce", pitch + random::number(-10, 10) / 100.0F);
+            sound_pitch("bounce", pitch + rng::integer(-10, 10) / 100.0F);
             sound_position("bounce", { position().x + 2.0F - app::config::extent().x / 2.0F,
                                        position().y + 2.0F - app::config::extent().y / 2.0F });
             sound_play("bounce");

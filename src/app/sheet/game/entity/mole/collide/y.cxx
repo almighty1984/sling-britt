@@ -5,7 +5,7 @@ import app.game.aabb;
 import app.game.particle_spawn;
 
 namespace entity {
-    void Mole::collide_y(aabb::cInfo our, aabb::cInfo other) {
+    void Mole::collide_y(cAABBInfo our, cAABBInfo other) {
         if (is_dead() or !other.owner or other.owner->is_dead()) return;
 
         cVec2F      our_UL     = aabb::UL(our.id);
@@ -230,6 +230,7 @@ namespace entity {
                 }
                 break;
             }
+            default: break;
         }
     }
 }

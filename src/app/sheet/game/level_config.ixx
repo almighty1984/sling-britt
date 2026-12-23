@@ -58,17 +58,18 @@ public:
         std::ostringstream oss{};
         oss << in_file.rdbuf();
 
-        const std::string text = oss.str();
+        std::string text = oss.str();
+        std::erase(text, '\r');
 
-        size_t level_open = 0;
-        size_t level_name_start = 0;
+        std::size_t level_open = 0;
+        std::size_t level_name_start = 0;
         while (text.at(level_open) != '{') {
             level_name_start = text.find(level_name, level_name_start);
             if (level_name_start == std::string::npos) {
                 console::error("sheet::Game::load_level_config ", level_name, " not found!\n");
                 return;
             }
-            size_t level_name_end = text.find(".bin", level_name_start);
+            std::size_t level_name_end = text.find(".bin", level_name_start);
             level_name_end += 4;
 
             level_open = level_name_end;
@@ -80,12 +81,12 @@ public:
         }
         ++level_open;
         console::log("level_open pos: ", level_open, "\n");
-        size_t level_close = text.find("\n}", level_open);
+        std::size_t level_close = text.find("\n}", level_open);
         if (level_close != std::string::npos) {
-            const size_t L_0_label = text.find("L_0", level_open);
+            const std::size_t L_0_label = text.find("L_0", level_open);
             if (L_0_label < level_close) {
-                const size_t end_line = text.find("\n", L_0_label);
-                size_t L_0_start = text.find("=", L_0_label);
+                const std::size_t end_line = text.find("\n", L_0_label);
+                std::size_t L_0_start = text.find("=", L_0_label);
                 if (L_0_start < end_line) {
                     ++L_0_start;
                     while (text.at(L_0_start) == '	' or text.at(L_0_start) == ' ') ++L_0_start;
@@ -95,10 +96,10 @@ public:
                     console::log("sheet::Game::load_level_config L_0: ", m_level_path_L_0, "\n");
                 }
             }
-            const size_t R_0_label = text.find("R_0", level_open);
+            const std::size_t R_0_label = text.find("R_0", level_open);
             if (R_0_label < level_close) {
-                const size_t end_line = text.find("\n", R_0_label);
-                size_t R_0_start = text.find("=", R_0_label);
+                const std::size_t end_line = text.find("\n", R_0_label);
+                std::size_t R_0_start = text.find("=", R_0_label);
                 if (R_0_start < end_line) {
                     ++R_0_start;
                     while (text.at(R_0_start) == '	' or text.at(R_0_start) == ' ') ++R_0_start;
@@ -107,10 +108,10 @@ public:
                     console::log("sheet::Game::load_level_config R_0: ", m_level_path_R_0, "\n");
                 }
             }
-            const size_t music_label = text.find("music", level_open);
+            const std::size_t music_label = text.find("music", level_open);
             if (music_label < level_close) {
-                const size_t end_line = text.find("\n", music_label);
-                size_t music_start = text.find("=", music_label);
+                const std::size_t end_line = text.find("\n", music_label);
+                std::size_t music_start = text.find("=", music_label);
                 if (music_start < end_line) {
                     ++music_start;
                     while (text.at(music_start) == '	' or text.at(music_start) == ' ') ++music_start;
@@ -129,15 +130,15 @@ public:
                     }
                 }
             }
-            /*const size_t trigger_label = text.find("trigger", level_open);
+            /*const std::size_t trigger_label = text.find("trigger", level_open);
             if (trigger_label < level_close) {
-                const size_t end_line = text.find("\n", trigger_label);
-                size_t number_start = text.find("_", trigger_label);
+                const std::size_t end_line = text.find("\n", trigger_label);
+                std::size_t number_start = text.find("_", trigger_label);
                 ++number_start;
-                size_t number_end = number_start;
+                std::size_t number_end = number_start;
                 while (text.at(number_end) != '	' and text.at(number_end) != ' ') ++number_end;
                 cU8 number = std::stoi(text.substr(number_start, number_end - number_start));
-                size_t value_start = text.find("=", trigger_label);
+                std::size_t value_start = text.find("=", trigger_label);
                 if (value_start < end_line) {
                     ++value_start;
                     while (text.at(value_start) == '	' or text.at(value_start) == ' ') ++value_start;

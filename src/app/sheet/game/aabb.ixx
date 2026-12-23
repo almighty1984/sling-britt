@@ -8,10 +8,7 @@ import core.transform;
 import core.window;
 import std;
 
-//export namespace entity {
-    //class Object;
-//}
-
+template<typename T>
 class AABB {
     I32 m_id = -1;
     bool m_is_active = true;
@@ -32,7 +29,7 @@ class AABB {
     Color m_color       = { 0, 0, 0 },
           m_start_color = { 0, 0, 0 };
 
-    entity::Object* m_owner = nullptr;
+    T* m_owner = nullptr;
     //U16 time_left_colliding = 0;
 
     aabb::Name m_name = aabb::Name::none;
@@ -183,15 +180,21 @@ public:
     }
 };
 
-std::vector<AABB*> s_aabbs;
-std::vector<I32>   s_unused_ids;
+
+
+export using  AABBInfo  = aabb::BaseInfo<entity::Object>;
+export using cAABBInfo  = const AABBInfo;
+
+
+std::vector<AABB<entity::Object>*> s_aabbs;
+std::vector<I32>                   s_unused_ids;
 
 export namespace aabb {
-    constexpr bool is_valid(size_t i) { return (i >= 0 and i < s_aabbs.size() and s_aabbs.at(i)) ? true : false; }
+    constexpr bool is_valid(std::size_t i) { return (i >= 0 and i < s_aabbs.size() and s_aabbs.at(i)) ? true : false; }
 
-    size_t  size() { return s_aabbs.size(); }
+    std::size_t  size() { return s_aabbs.size(); }
 
-    std::vector<AABB*>& get_aabbs() { return s_aabbs; }
+    std::vector<AABB<entity::Object>*>& get_aabbs() { return s_aabbs; }
 
     std::vector<I32> active_ids() {
         std::vector<I32> ids{};
@@ -246,7 +249,7 @@ export namespace aabb {
     //void time_left_colliding_y(cI32 i, cU16 ty) { if (IS_VALID(i)) s_aabbs.at(i)->time_left_colliding.y = ty; }
 
     I32 make(cI32 transform, cRectF rect) {
-        AABB* aabb = new AABB(transform, rect);
+        AABB<entity::Object>* aabb = new AABB<entity::Object>(transform, rect);
         if (!s_unused_ids.empty()) {
             aabb->id(s_unused_ids.back());
             s_unused_ids.pop_back();
@@ -280,7 +283,7 @@ export namespace aabb {
         if (is_valid(i)) s_aabbs.at(i)->draw(window);
     }
     void clear() {
-        for (size_t i = 0; i < s_aabbs.size(); ++i) {
+        for (std::size_t i = 0; i < s_aabbs.size(); ++i) {
             //console::log("aabb::clear erasing ", i, "\n");
             erase(i);            
         }

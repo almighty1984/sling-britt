@@ -3,8 +3,9 @@ import app.config;
 import app.game.aabb;
 import app.game.anim;
 import app.game.camera;
-import core.console;
 import app.game.entity;
+import core.console;
+import core.types;
 import std;
 
 export namespace entity {
@@ -22,10 +23,10 @@ export namespace entity {
         //Train() {
             //m_speed = m_start_speed;
         //}
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override {
+        void collide_x(cAABBInfo our, cAABBInfo other) override {
             collide_y(our, other);
         }
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override {
+        void collide_y(cAABBInfo our, cAABBInfo other) override {
             if (m_time_left_colliding > 0) return;
 
             aabb::cName our_name = aabb::name(our.id);

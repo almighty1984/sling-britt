@@ -2,16 +2,18 @@ export module app.game.entity.player;
 import app.config;
 import app.game.anim;
 import app.game.aabb;
-import core.console;
+import app.game.camera;
 import app.game.health;
-import core.trait.input;
-import core.random;
-import core.sound;
-import core.sprite;
+import app.game.save;
 import app.game.entity;
 import app.game.particle_spawn;
+import core.console;
+import core.trait.input;
+import core.rng;
+import core.sound;
+import core.sprite;
 import core.types;
-
+import std;
 
 export namespace entity {
     class Player : public Object,
@@ -27,8 +29,7 @@ export namespace entity {
            m_time_left_holding_jump      = 0, m_time_to_hold_jump      = 10,
            m_time_to_wall_jump           = 8,
            m_time_left_jump_again        = 0, m_time_to_jump_again     =  8,
-           m_time_left_lever             = 0, m_time_to_lever          = 10,
-           m_time_left_melee             = 0, m_time_to_melee          =  8,
+           m_time_left_lever             = 0, m_time_to_lever          = 10,           
            m_time_left_skidding          = 0, m_time_to_skid           = 20,
            m_time_sliding_ground         = 0;
 
@@ -63,8 +64,8 @@ export namespace entity {
         //const char* class_name() override { return "entity::\033[0;95mPlayer\033[0m"; }
         const char* class_name() override { return "entity::Player"; }
                         
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override;
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override;
+        void collide_x(cAABBInfo our, cAABBInfo other) override;
+        void collide_y(cAABBInfo our, cAABBInfo other) override;
                 
         start::cType next_level() const { return m_next_level; }
         start::cInfo next_start() const { return m_next_start; }
@@ -113,7 +114,7 @@ export namespace entity {
             
             position_add({ 0.0F, -2.0F });
 
-            F32 pitch = random::real_number(-0.02F, 0.02F);
+            F32 pitch = rng::real(-0.02, 0.02);
 
             ++m_num_jumps;
             if (m_state == state::Type::carry) {
@@ -149,7 +150,7 @@ export namespace entity {
         void melee() {
             if (m_time_left_melee > 0) return;
 
-            m_time_left_melee = m_time_to_melee;
+            m_time_left_melee = m_config.time_to_melee();
             reset_anim("melee");
             Vec2F p_vel = { sprite_is_leftward() ? -2.0F : 2.0F, 0.0F };
             if (m_is_on_slope and m_near_object_D) {

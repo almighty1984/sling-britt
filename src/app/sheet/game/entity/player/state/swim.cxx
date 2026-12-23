@@ -1,7 +1,7 @@
 module app.game.entity.player;
 import app.game.camera;
 import core.console;
-import core.random;
+import core.rng;
 import app.game.particle_spawn;
 
 //U8 prev_num_jumps = 0;
@@ -28,7 +28,7 @@ namespace entity {
             }
         }
         m_is_on_ground = false;
-        //camera::focus_offset *= 0.9F;
+        camera::focus_offset *= 0.9F;
 
         if (is_bouncing()) {
             max_velocity({ 10.0F, 10.0F });
@@ -161,7 +161,7 @@ namespace entity {
         if (m_time_in_state > 200 - largest_vel * 10) {
             //cU32 speed = (I32)std::sqrtf(velocity().x * velocity().x + velocity().y * velocity().y);
             //console::log("speed: ", speed, "\n");
-            m_time_in_state = random::number(0, 10);
+            m_time_in_state = rng::integer(0, 10);
             cF32 vel_x = sprite::is_upended(m_sprite) ? -0.5F : 0.5F;
 
             particle::spawn({ .parent   = this,

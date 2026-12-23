@@ -2,10 +2,12 @@ export module app.game.entity.bee;
 import app.game.aabb;
 import app.game.anim;
 import app.config;
-import core.console;
 import app.game.entity;
 import app.game.particle_spawn;
-import core.random;
+import core.console;
+import core.rng;
+import core.types;
+import std;
 
 export namespace entity {
     class Bee : public Object {
@@ -18,7 +20,7 @@ export namespace entity {
             m_prev_state = state::Type::none;
             m_state = m_next_state = m_start_state = state::Type::idle;
             m_type = Type::bee;
-            m_idle_pitch = 1.0F + random::number(-5, 5) / 100.0F;
+            m_idle_pitch = 1.0F + rng::integer(-5, 5) / 100.0F;
         }        
         const char* class_name() override { return "entity::Bee"; }
 
@@ -62,8 +64,8 @@ export namespace entity {
             return true;
         }
 
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override;
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override;
+        void collide_x(cAABBInfo our, cAABBInfo other) override;
+        void collide_y(cAABBInfo our, cAABBInfo other) override;
 
         void state_attack(cF32 dt) override;
         void state_charge(cF32 dt) override;

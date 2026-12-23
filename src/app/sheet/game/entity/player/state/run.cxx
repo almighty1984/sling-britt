@@ -5,6 +5,7 @@ import core.console;
 import app.game.health;
 import app.game.particle_spawn;
 import core.input;
+import std;
 
 namespace entity {
     void Player::state_run(cF32 dt) {
@@ -345,19 +346,20 @@ namespace entity {
             release(key_up);
             cVec2F body_extent = { aabb::rect(aabb(aabb::Name::body)).w, aabb::rect(aabb(aabb::Name::body)).h };
             cVec2F interact_extent = { 16.0F, 16.0F };
+            //cVec2F adjustment = { 1.0F, 0.0F };
             cVec2F center_pos = position() + body_extent / 2.0F;
 
             Vec2F particle_offset{};
             bool is_still = is_pressed(key_sprint) and std::abs(velocity().x) < 2.0F;
 
             if (sprite_is_leftward()) {
-                particle_offset.x = -8.0F + (is_still ? 8.0F :  0.0F);
-                particle_offset.y =  6.0F + (is_still ? 2.0F : -7.0F);
+                particle_offset.x = (is_still ? 1.0F : -interact_extent.x / 2.0F - 1.0F);
             }
             else {
-                particle_offset.x = 8.0F + (is_still ? -8.0F :  0.0F);
-                particle_offset.y = 6.0F + (is_still ?  2.0F : -7.0F);
+                particle_offset.x = (is_still ? 1.0F : interact_extent.x - 1.0F);
+                
             }
+            particle_offset.y = (is_still ? interact_extent.y / 2.0F : 0.0F);
 
             if (m_is_on_slope and m_near_object_D) {
                 switch (m_near_object_D->type()) {
@@ -366,7 +368,7 @@ namespace entity {
                         break;
                     case Type::slope_L_2x1_0:
                     case Type::slope_L_2x1_1:
-                        particle_offset.y =+ (sprite_is_leftward() ? 4.0F : -4.0F);
+                        particle_offset.y += (sprite_is_leftward() ? 4.0F : -4.0F);
                         break;
                     case Type::slope_R_1x1:
                         particle_offset.y += (sprite_is_leftward() ? -8.0F : 8.0F);
@@ -374,6 +376,8 @@ namespace entity {
                     case Type::slope_R_2x1_0:
                     case Type::slope_R_2x1_1:
                         particle_offset.y += (sprite_is_leftward() ? -4.0F : 4.0F);
+                        break;
+                    default:
                         break;
                 }
             }

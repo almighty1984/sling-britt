@@ -10,7 +10,7 @@ namespace entity {
             if (m_prev_state == state::Type::dead) {
                 //m_sensed_state = state::Type::none;
                 health_reset();
-                sprite_is_leftward(random::number(0, 1) ? true : false);
+                sprite_is_leftward(rng::integer(0, 1) ? true : false);
             }
             max_velocity(start_max_velocity());
             m_time_left_to_spawn_sense = m_config.time_to_spawn_sense() + 0;
@@ -71,20 +71,22 @@ namespace entity {
                 //}
 
                 switch (i->type()) {
-                    case Type::brick: {
+                    case Type::brick:
+                    case Type::bug: {
                         //console::log(class_name(), "::state_idle() sensed brick is enemy: ", is_enemy(i), "\n");
                         bool is_to_melee = (i->state() == state::Type::carried and i->velocity().x != 0.0F) or
                                             i->state() == state::Type::tossed or is_enemy(i);
                         if (is_to_melee) {
                             remove_enemy(i);
                             if (i->state() == state::Type::tossed) {
-                                m_time_left_to_react = (int)std::max(std::abs(i->velocity().x), std::abs(i->velocity().y));
+                                m_time_left_to_react = (int)(std::max(std::abs(i->velocity().x),
+                                                                      std::abs(i->velocity().y)) * 1.1F);
                             }
                             else {
                                 m_time_left_to_react = 1;
                             }
                             
-                            console::log(class_name(), "::state_idle() sensed brick react time: ", m_time_left_to_react, "\n");
+                            console::log(class_name(), "::state_idle() sensed ", to_string(i->type()), " react time : ", m_time_left_to_react, "\n");
                             m_sensed_state = state::Type::melee;                            
                             m_sensed_offset = (i->position() + Vec2F{ 8.0F, 8.0F }) - (position() + Vec2F{ 6.0F, 6.0F });
                             m_sensed.clear();
@@ -117,7 +119,7 @@ namespace entity {
                         console::log(class_name(), "::state_idle() sensed health\n");
                         m_sensed_state = state::Type::melee;
                         m_sensed_offset = i->position() - (position() + Vec2F{ 6.0F, 6.0F });
-                        m_time_left_to_react = 1;
+                        m_time_left_to_react = 10;
 
                         m_sensed.clear();
                         return;
@@ -140,7 +142,7 @@ namespace entity {
                             if (i->state() == state::Type::sling) {
                                 m_time_left_to_react += std::abs(i->rotation_speed());
                             } else {
-                                //m_time_left_to_react = 5 + random::number(0, 2);
+                                //m_time_left_to_react = 5 + rng::integer(0, 2);
                                 //m_time_left_to_react = std::abs(i->velocity().x / 2.0F);
                             }
                             
@@ -155,6 +157,7 @@ namespace entity {
                         m_sensed.clear();
                         return;
                     }
+                    default: break;
                 }
             }
         }

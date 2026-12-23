@@ -60,8 +60,8 @@ std::vector<Sound*> s_sounds;
 std::vector<I32>    s_unused_ids;
 
 export namespace sound {
-    bool     is_valid(size_t i) { return (i >= 0 and i < s_sounds.size() and s_sounds.at(i)) ? true : false; }
-    size_t   size() { return s_sounds.size(); }
+    bool     is_valid(std::size_t i) { return (i >= 0 and i < s_sounds.size() and s_sounds.at(i)) ? true : false; }
+    std::size_t   size() { return s_sounds.size(); }
 
     I32 make(const std::filesystem::path& path) {
         //s_sounds.emplace_back(std::make_unique<Sound>(path));

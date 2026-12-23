@@ -1,9 +1,9 @@
 export module app.game.entity.spring;
 import app.config;
 import app.game.anim;
-import core.console;
 import app.game.entity;
 import app.game.aabb;
+import core.console;
 import core.sound;
 import core.types;
 
@@ -12,7 +12,7 @@ export namespace entity {
     public:
         const char* class_name() override { return "entity::Spring"; }
 
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override {
+        void collide_x(cAABBInfo our, cAABBInfo other) override {
             if (other.owner->state() == state::Type::carried) return;
 
             cVec2F our_UL = aabb::UL(our.id);
@@ -36,9 +36,10 @@ export namespace entity {
                     m_next_state = state::Type::dead;                    
                     break;
                 }
+                default: break;
             }
         }
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override {
+        void collide_y(cAABBInfo our, cAABBInfo other) override {
             collide_x(our, other);
         }
 

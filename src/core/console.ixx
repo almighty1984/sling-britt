@@ -32,6 +32,7 @@ export namespace console {
         std::ostringstream oss;
         oss << first;
         std::string text = oss.str();    // might need c_str()
+        std::erase(text, '\r');
         if (!text.empty()) {
             std::cout << text;
             if (text.back() != '\n') {
@@ -55,6 +56,7 @@ export namespace console {
         std::ostringstream oss;
         oss << first;
         std::string text = oss.str();
+        std::erase(text, '\r');
         if (!text.empty()) {
             std::cout << text;
             if (text.back() != '\n') {
@@ -78,6 +80,7 @@ export namespace console {
         std::ostringstream oss;
         oss << first;
         std::string text = oss.str();
+        std::erase(text, '\r');
         if (!text.empty()) {
             std::cout << text;
             if (text.back() != '\n') {

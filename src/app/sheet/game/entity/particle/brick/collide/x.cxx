@@ -3,7 +3,7 @@ import app.config;
 import app.game.particle_spawn;
 
 namespace entity {
-    void ParticleBrick::collide_x(aabb::cInfo our, aabb::cInfo other) {
+    void ParticleBrick::collide_x(cAABBInfo our, cAABBInfo other) {
         if (!other.owner) return;
 
         cVec2F our_UL = aabb::UL(our.id);
@@ -60,6 +60,8 @@ namespace entity {
             case Type::clip_R:
             case Type::clip_R_50:
             case Type::clip_LR:
+            case Type::clip_LU:
+            case Type::clip_RU:
             case Type::clip_ledge:
             case Type::clip_ledge_L:
             case Type::clip_ledge_R:
@@ -237,6 +239,7 @@ namespace entity {
                 collide_y(our, other);
                 break;
             }
+            default: break;
         }
         if (is_to_play_bounce) {
             F32 abs_vel_x = std::abs(our_velocity.x) / 3.0F;
@@ -247,7 +250,7 @@ namespace entity {
                 }
                 pitch = abs_vel_x;
             }
-            sound_pitch("bounce", pitch + random::number(-10, 10) / 100.0F);
+            sound_pitch("bounce", pitch + rng::integer(-10, 10) / 100.0F);
             sound_position("bounce", { position().x + 2.0F - app::config::extent().x / 2.0F,
                                        position().y + 2.0F - app::config::extent().y / 2.0F });
             sound_play("bounce");

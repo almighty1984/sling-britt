@@ -19,7 +19,7 @@ namespace entity {
             }
             if (m_prev_state == state::Type::dead) {
                 health_reset();
-                sprite_is_leftward(random::number(0, 1) ? true : false);
+                sprite_is_leftward(rng::integer(0, 1) ? true : false);
             }
 
             sprite_offset_y(8.0F);
@@ -32,7 +32,7 @@ namespace entity {
         ++m_time_in_state;
         if (m_time_in_state > m_time_to_turn) {
             m_time_in_state = 0;
-            m_time_to_turn = 40 + random::number(0, 20);
+            m_time_to_turn = 40 + rng::integer(0, 20);
             sprite_is_leftward(!sprite_is_leftward());
         }
 
@@ -103,7 +103,7 @@ namespace entity {
                     if (i->type() == Type::brick) {
                         m_time_left_to_react = 1;
                     } else {
-                        m_time_left_to_react = random::number(1, 10);
+                        m_time_left_to_react = rng::integer(1, 10);
                     }
                     //console::log(class_name(), "::idle() sensed: ", to_string(i->type()), " time left to react : ", m_time_left_to_react, "\n");
                 }

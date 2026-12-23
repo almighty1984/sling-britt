@@ -64,20 +64,21 @@ public:
 
         in_file.close();
 
-        const std::string text = oss.str();
+        std::string text = oss.str();
+        std::erase(text, '\r');
 
-        size_t start_find_pos = 0;
+        std::size_t start_find_pos = 0;
 
         //clear();
 
         while (1) {
-            const size_t plane_label = text.find("Plane", start_find_pos);
+            const std::size_t plane_label = text.find("Plane", start_find_pos);
             if (plane_label == std::string::npos) {
                 break;
             }
             console::log("Multiplane::load_config plane_label: ", plane_label, "\n");
             start_find_pos = plane_label + 5;                                
-            size_t plane_open = text.find("{", plane_label);
+            std::size_t plane_open = text.find("{", plane_label);
             //console::log("Multiplane::load_config start_find_pos: ", start_find_pos, "\n");
             std::filesystem::path texture_path{};
             RectI rect = {};
@@ -91,7 +92,7 @@ public:
             }
 
             ++plane_open;
-            size_t plane_close = plane_open;
+            std::size_t plane_close = plane_open;
 
             while (1) {
                 plane_close = text.find("}", plane_close);
@@ -110,10 +111,10 @@ public:
                 break;
             }*/
 
-            const size_t texture_label = text.find("texture", plane_open);
+            const std::size_t texture_label = text.find("texture", plane_open);
             if (texture_label < plane_close) {
-                const size_t end_line = text.find("\n", texture_label);
-                size_t texture_start = text.find("=", texture_label);
+                const std::size_t end_line = text.find("\n", texture_label);
+                std::size_t texture_start = text.find("=", texture_label);
                 if (texture_start < end_line) {
                     ++texture_start;
                     while (text.at(texture_start) == '	' or text.at(texture_start) == ' ') ++texture_start;
@@ -123,37 +124,37 @@ public:
                     start_find_pos = end_line;
                 }
             }
-            const size_t rect_label = text.find("rect", plane_open);
+            const std::size_t rect_label = text.find("rect", plane_open);
             if (rect_label < plane_close) {
-                const size_t end_line = text.find("\n", rect_label);
-                const size_t rect_start = text.find("=", rect_label);
+                const std::size_t end_line = text.find("\n", rect_label);
+                const std::size_t rect_start = text.find("=", rect_label);
                 if (rect_start < end_line) {
-                    const size_t rect_open = text.find("{", rect_start);
-                    const size_t rect_close = text.find("}", rect_start);
+                    const std::size_t rect_open = text.find("{", rect_start);
+                    const std::size_t rect_close = text.find("}", rect_start);
 
                     if (rect_open < end_line and rect_close < end_line) {                                        
-                        size_t value_0 = rect_open + 1;
+                        std::size_t value_0 = rect_open + 1;
                         while (text.at(value_0) == '	' or text.at(value_0) == ' ') ++value_0;
-                        const size_t comma_0 = text.find(",", value_0);
+                        const std::size_t comma_0 = text.find(",", value_0);
                         if (comma_0 < end_line) {
                             rect.x = std::stoi(text.substr(value_0, comma_0 - value_0));
                         }
-                        size_t value_1 = comma_0 + 1;
+                        std::size_t value_1 = comma_0 + 1;
                         while (text.at(value_1) == '	' or text.at(value_1) == ' ') ++value_1;
-                        const size_t comma_1 = text.find(",", value_1);
+                        const std::size_t comma_1 = text.find(",", value_1);
                         if (comma_1 < end_line) {
                             rect.y = std::stoi(text.substr(value_1, comma_1 - value_1));
                         }
-                        size_t value_2 = comma_1 + 1;
+                        std::size_t value_2 = comma_1 + 1;
                         while (text.at(value_2) == '	' or text.at(value_2) == ' ') ++value_2;
-                        const size_t comma_2 = text.find(",", value_2);
+                        const std::size_t comma_2 = text.find(",", value_2);
                         if (comma_2 < end_line) {
                             rect.w = std::stoi(text.substr(value_2, comma_2 - value_2));
                         }
 
-                        size_t value_3 = comma_2 + 1;
+                        std::size_t value_3 = comma_2 + 1;
                         while (text.at(value_3) == '	' or text.at(value_3) == ' ') ++value_3;
-                        size_t value_3_end = rect_close;
+                        std::size_t value_3_end = rect_close;
                         while (text.at(value_3_end) == '	' or text.at(value_3_end) == ' ') --value_3_end;
 
                         rect.h = std::stoi(text.substr(value_3, value_3_end - value_3));
@@ -163,25 +164,25 @@ public:
                     }
                 }
             }
-            const size_t velocity_label = text.find("velocity", plane_open);
+            const std::size_t velocity_label = text.find("velocity", plane_open);
             if (velocity_label < plane_close) {
-                const size_t end_line = text.find("\n", velocity_label);
-                const size_t velocity_start = text.find("=", velocity_label);
+                const std::size_t end_line = text.find("\n", velocity_label);
+                const std::size_t velocity_start = text.find("=", velocity_label);
                 if (velocity_start < end_line) {
-                    const size_t velocity_open = text.find("{", velocity_start);
-                    const size_t velocity_close = text.find("}", velocity_start);
+                    const std::size_t velocity_open = text.find("{", velocity_start);
+                    const std::size_t velocity_close = text.find("}", velocity_start);
 
                     if (velocity_open < end_line and velocity_close < end_line) {
 
-                        size_t value_0 = velocity_open + 1;
+                        std::size_t value_0 = velocity_open + 1;
                         while (text.at(value_0) == '	' or text.at(value_0) == ' ') ++value_0;
-                        const size_t comma_0 = text.find(",", value_0);
+                        const std::size_t comma_0 = text.find(",", value_0);
                         if (comma_0 < end_line) {
                             velocity.x = std::stof(text.substr(value_0, comma_0 - value_0));
                         }
-                        size_t value_1 = comma_0 + 1;
+                        std::size_t value_1 = comma_0 + 1;
                         while (text.at(value_1) == '	' or text.at(value_1) == ' ') ++value_1;
-                        size_t value_1_end = velocity_close;
+                        std::size_t value_1_end = velocity_close;
                         while (text.at(value_1_end) == '	' or text.at(value_1_end) == ' ') --value_1_end;
 
                         velocity.y = std::stof(text.substr(value_1, value_1_end - value_1));

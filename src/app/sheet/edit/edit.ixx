@@ -1,4 +1,5 @@
 export module app.edit;
+export import app.edit.bar;
 export import core.sheet;
 import core.bitmap_text;
 import core.console;
@@ -8,6 +9,7 @@ import core.transform;
 import core.types;
 import core.window;
 import std;
+
 
 namespace history {
     enum class Act { none = 0, place, replace, erase, move };
@@ -47,72 +49,9 @@ namespace entity {
     };
 }
 
-namespace menu {
-    enum class Label {
-        open = 0, import
-    };
-    using cLabel = const Label;
-    std::string to_string(cLabel l) {
-        switch (l) {
-            case Label::open:   return "open";
-            case Label::import: return "import";            
-        }
-        return "";
-    }
-    class List {
-    private:
-        I32 m_transform = -1,
-            m_bg_sprite = -1;
 
-        U16 m_bg_w = 8,
-            m_bg_h = 8;
-    public:
-        I32 transform() const { return m_transform; }
-        I32 bg_sprite() const { return m_bg_sprite; }
-        U16 bg_w() const { return m_bg_w; }        
-        U16 bg_h() const { return m_bg_h; }
-        void bg_w(cU16 w) {
-            m_bg_w = w;
-            sprite::rect_w(m_bg_sprite, w);
-        }
-        void bg_h(cU16 h) {
-            m_bg_h = h;
-            sprite::rect_h(m_bg_sprite, h);
-        }
-
-        Vec2F position() const  { return transform::position(m_transform); } void position(cVec2F p) { transform::position(m_transform, p); }
-
-        std::vector<std::unique_ptr<BitmapText>> text_items;
-
-        ~List() {
-            transform::erase(m_transform);
-            sprite::erase(m_bg_sprite);
-            text_items.clear();
-        }
-
-        void make(cI32 transform, I32 bg_sprite, cU8 layer) {
-            m_transform = transform;
-            m_bg_sprite = bg_sprite;
-            sprite::transform(bg_sprite, transform);
-            sprite::layer(bg_sprite, layer);
-            sprite::rect(bg_sprite, { 0, 0, m_bg_w, m_bg_h });
-        }
-        
-    };
-}
 
 export namespace sheet {
-    constexpr U8 GRID_LAYER                  = 10,
-                 GRID_MAP_LAYER              = 10,
-                 SELECTION_ON_LEVEL_LAYER    = 10,
-                 TILE_SET_BG_LAYER           = 10,
-                 TILE_SET_LAYER              = 11,
-                 SELECTION_ON_TILE_SET_LAYER = 11,
-                 MENU_BG_LAYER               = 12,
-                 MENU_TEXT_BG_LAYER          = 13,
-                 MENU_TEXT_LAYER             = 14,
-                 MOUSE_LAYER                 = 14;
-
     class Edit : public Object {
     public:
         Edit(cU16 window_w, cU16 window_h, const std::filesystem::path& path);
@@ -125,7 +64,7 @@ export namespace sheet {
             load_level_sprites(path);
         }*/
         ~Edit();
-
+        const char* class_name() override { return "sheet::Edit"; }
     private:
         I32 m_mouse_transform           = -1,
             m_level_transform           = -1,
@@ -151,17 +90,15 @@ export namespace sheet {
                          m_selection_on_level_sprites,
                          m_moving_sprites;
 
-        std::list<I32> m_level_sprites;
+        std::list<I32>   m_level_sprites;
 
         std::vector<I32> m_grid_sprites,
                          m_grid_map_sprites;
 
+        menu::Bar m_bar_open,
+                  m_bar_import;
 
-        std::map<menu::Label, I32>                         m_menu_up_bar_bg_sprites;
-        std::map<menu::Label, std::unique_ptr<BitmapText>> m_menu_up_bar_texts;
-        std::map<menu::Label, menu::List>                  m_menu_up_lists;
-
-        size_t m_typing_pos = 0;
+        std::size_t m_typing_pos = 0;
         U16 m_time_typing_text_bar = 0;
 
 
@@ -178,7 +115,7 @@ export namespace sheet {
              m_is_showing_tile_set     = false,
              m_is_typing_text_bar      = false;
 
-        std::pair<bool, size_t> m_is_asked_to_remove_level = { false, 0 };
+        //std::pair<bool, std::size_t> m_is_asked_to_remove_level = { false, 0 };
 
         U8   m_level_brush_size    = 1,
              m_tile_set_brush_size = 1,
@@ -217,16 +154,6 @@ export namespace sheet {
                               m_prefab_directory      = "res/prefab/";
 
         std::map<entity::Info, std::string> m_types;
-        
-        void handle_menu_up();
-        bool add_to_menu_up_bar(menu::Label menu);
-
-        void make_menu_up_list(menu::Label menu) {
-            m_menu_up_lists[menu].make(transform::make(), sprite::make("res/texture/editor/menu_bg.png"), MENU_BG_LAYER);
-        }
-        void load_menu_up_list(menu::Label menu, const std::filesystem::path& level_dir_path);
-        bool add_to_menu_up_list(menu::Label menu, const std::filesystem::path& level_path);
-        bool remove_level(const std::filesystem::path& path);
         
         void handle_menu_down();
         void handle_menu_right();

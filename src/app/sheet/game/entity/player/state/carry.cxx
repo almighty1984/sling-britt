@@ -1,10 +1,11 @@
 module app.game.entity.player;
 import app.game.aabb;
 import app.game.camera;
-import core.console;
 import app.game.health;
 import app.game.particle_spawn;
+import core.console;
 import core.input;
+import std;
 
 namespace entity {
     void Player::state_carry(cF32 dt) {
@@ -233,9 +234,8 @@ namespace entity {
 
         if (is_pressed(key_down) and !is_locked(key_down)) {
             if (!m_children.empty()) {
-                console::log(class_name(), "::state_carry() child near wall: ", m_children.back()->is_near_wall_L(), " ", m_children.back()->is_near_wall_R(), "\n");
-                if (sprite_is_leftward() and !m_children.back()->is_near_wall_L() or
-                    !sprite_is_leftward() and !m_children.back()->is_near_wall_R()
+                if (( sprite_is_leftward() and !m_children.back()->is_near_wall_L()) or
+                    (!sprite_is_leftward() and !m_children.back()->is_near_wall_R())
                     ) {
                     
                     m_weight = m_config.weight();
@@ -243,10 +243,14 @@ namespace entity {
                     m_next_state = state::Type::run;
 
                     //m_children.back()->position_add_x(sprite_is_leftward() ? -32.0F : 32.0F);
-                    m_children.back()->parent(nullptr);
-                    m_children.back()->velocity_x(velocity().x + (sprite_is_leftward() ? -0.5F : 0.5F));
+                    //m_children.back()->parent(nullptr);
+
+                    cF32 vel_x = (m_children.back()->position().x + 16.0F < position().x + 8.0F) ? -2.0F : 2.0F;
+
+                    m_children.back()->velocity_x(velocity().x + vel_x);
                     m_children.back()->velocity_y(velocity().y - 1.0F);
-                    console::log(class_name(), "::state_carry() drop carried ", m_children.back()->velocity().x, " ", m_children.back()->velocity().y, "\n");
+
+                    console::log(class_name(), "::state_carry() drop carried ", m_children.back()->velocity().x, " ", m_children.back()->velocity().y, "\n");                    
                     
                     time_left_colliding_with(m_children.back(), 20);
                     m_children.back()->time_left_colliding_with(this, 20);
@@ -270,23 +274,29 @@ namespace entity {
 
         if (is_pressed(key_up) and !is_locked(key_up)) {
             release(key_up);
-            cVec2F body_extent = { aabb::rect(aabb(aabb::Name::body)).w, aabb::rect(aabb(aabb::Name::body)).h };
-            cVec2F interact_extent = { 20.0F, 16.0F };
+            
+            cVec2F body_extent = Vec2F{ aabb::rect(aabb(aabb::Name::body)).w, aabb::rect(aabb(aabb::Name::body)).h };
             cVec2F center_pos = position() + body_extent / 2.0F;
+            cVec2F interact_extent = Vec2F{ 16.0F, 16.0F };
+
+            state::cType state = is_pressed(key_sprint) ? state::Type::run : state::Type::none;
 
             Vec2F particle_offset{};
             if (sprite_is_leftward()) {
-                particle_offset.x = -4.0F + (is_pressed(key_sprint) ? 4.0F : 0.0F);
+                particle_offset.x = -4.0F;
                 particle_offset.y = 6.0F + (is_pressed(key_sprint) ? 2.0F : -7.0F);
             } else {
-                particle_offset.x = 4.0F + (is_pressed(key_sprint) ? -4.0F : 0.0F);
+                particle_offset.x = 4.0F;
                 particle_offset.y = 6.0F + (is_pressed(key_sprint) ? 2.0F : -7.0F);
             }
-            particle::spawn({ .parent = this,
-                              .type = particle::Type::interact,
-                              .position = center_pos - interact_extent / 2.0F + particle_offset,
-                              .velocity = velocity() + move_velocity(),
-                              .state = is_pressed(key_sprint) ? state::Type::run : state::Type::none });
+
+            particle::Info particle_info { .parent = this,
+                                           .type = particle::Type::interact,
+                                           .position = center_pos - interact_extent / 2.0F + particle_offset,
+                                           .velocity = velocity() + move_velocity(),
+                                           .state = state };
+
+            particle::spawn(particle_info);
         }
     }
 }

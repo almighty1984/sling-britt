@@ -9,9 +9,9 @@ namespace entity {
             m_time_left_dead = m_config.time_to_be_dead();
         }
         //console::log(class_name(), "::state_dead() time left dead: ", m_time_left_dead, "\n");
-        velocity({});
+        velocity(velocity() * 0.9F);
     }
-    void ParticleHealth::collide_x(aabb::cInfo our, aabb::cInfo other) {
+    void ParticleHealth::collide_x(cAABBInfo our, cAABBInfo other) {
         if (is_dead() or m_is_to_erase or other.owner->is_dead() /* or other.owner == m_parent*/) return;
 
         cVec2F other_velocity = other.owner->velocity();
@@ -60,6 +60,7 @@ namespace entity {
                 }
                 break;
             }
+            default: break;
         }
         if (is_to_play_sound) {
             sound_position("dead", { (position().x + 8.0F) / (app::config::extent().x / 2.0F),
@@ -67,7 +68,7 @@ namespace entity {
             sound_play("dead");
         }
     }
-    void ParticleHealth::collide_y(aabb::cInfo our, aabb::cInfo other) {
+    void ParticleHealth::collide_y(cAABBInfo our, cAABBInfo other) {
         collide_x(our, other);
     }
 }

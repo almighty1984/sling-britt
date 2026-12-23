@@ -17,7 +17,7 @@ namespace entity {
         sprite_is_leftward(m_sensed_offset.x < 0.0F);
 
 
-        m_tounge_start = position() + Vec2F{ 6.0F + (sprite_is_leftward() ? 0.0F : 8.0F), 8.0F};
+        
         m_tounge_end = m_tounge_start + m_sensed_offset;
         //console::log("tounge start: ", m_tounge_start.x, " ", m_tounge_start.y, "\n");
         //console::log("tounge end: ", m_tounge_end.x, " ", m_tounge_end.y, "\n");

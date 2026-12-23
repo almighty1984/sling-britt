@@ -1,7 +1,7 @@
 module app.game.entity.bridge;
 import core.console;
 import core.line;
-import core.random;
+import core.rng;
 import app.game.aabb;
 import app.game.camera;
 
@@ -16,13 +16,18 @@ namespace entity {
                 m_offset_from_L = (position_on_level().x + 16.0F - m_roots.front()->position_on_level().x);
                 m_offset_from_R = (m_roots.back()->position_on_level().x + 16.0F - position_on_level().x);
 
+
+                
+
                 //if (m_offset_from_L == 0.0F) m_offset_from_L = 1.0F;
 
-                //console::log(class_name(), " from root: ", m_offset_from_L, " ", m_offset_from_R, "\n");
+                console::log(class_name(), " from root: ", m_offset_from_L, " ", m_offset_from_R, "\n");
 
                 cF32 min = std::min(m_offset_from_L, m_offset_from_R);
 
                 console::log(class_name(), "::state_idle() min root distance: ", min, "\n");
+
+                
 
                 start_position_y(start_position().y);
                 Color color_up   = { 144, 87, 87 },
@@ -44,6 +49,7 @@ namespace entity {
                 line::layer(m_line_vertical, sprite_layer() - 1);
                 line::color(m_line_vertical, color_up);
 
+
                 if (m_is_near_wall_R) {
                     m_line_up_R = line::make(m_children.front()->position(), position());
                     line::size(m_line_up_R, m_line_size);
@@ -55,14 +61,30 @@ namespace entity {
                     line::layer(m_line_down_R, sprite_layer() - 1);
                     line::color(m_line_down_R, color_down);
                 }
-                
+
+
+
+
+
+                if (m_is_near_wall_L) {                
+                    m_line_anchor_L = line::make(m_children.front()->position(), position());
+                    line::size(m_line_anchor_L, m_line_size);
+                    line::layer(m_line_anchor_L, sprite_layer() - 1);
+                    line::color(m_line_anchor_L, color_up);
+                }
+                if (m_is_near_wall_R) {
+                    m_line_anchor_R = line::make(m_children.back()->position(), position());
+                    line::size(m_line_anchor_R, m_line_size);
+                    line::layer(m_line_anchor_R, sprite_layer() - 1);
+                    line::color(m_line_anchor_R, color_up);
+                }
             }
         }
 
         if (m_roots.size() < 2) return;
         if (m_children.empty()) return;
 
-        F32 line_up_y = -16.0F + m_line_size;
+        F32 line_up_y = -15.0F + m_line_size;
         F32 line_down_y = 2.0F;
         Vec2F line_L_start = m_children.front()->position() + Vec2F{ 8.0F, 0.0F },
               line_L_end   = position()                     + Vec2F{ 8.0F, 0.0F };
@@ -87,9 +109,18 @@ namespace entity {
         line::set(m_line_down_L, line_L_start + Vec2F{ 0.0F,line_down_y },
                                  line_L_end   + Vec2F{ 0.0F,line_down_y });
 
-        line::set(m_line_vertical, position() + Vec2F{ 8.0F, -16.0F + m_line_size },
+        line::set(m_line_vertical, position() + Vec2F{ 8.0F, -15.0F + m_line_size },
                                    position() + Vec2F{ 8.0F,   0.0F });
         
+
+        if (m_is_near_wall_L) {            
+            line::set(m_line_anchor_L, start_position() + Vec2F{ -20.0F, 0.0F },
+                                       start_position() + Vec2F{  -4.0F,   -15.0F + m_line_size });
+        }
+        else if (m_is_near_wall_R) {
+            line::set(m_line_anchor_R, start_position() + Vec2F{ 20.0F, -15.0F + m_line_size },
+                                       start_position() + Vec2F{ 36.0F, 0.0F });
+        }
         
 
         F32 diff_y = (position_on_level().y) - start_position_on_level().y;
@@ -102,7 +133,7 @@ namespace entity {
         //if (tension > 2.0F) tension = 2.0F;
         
             for (auto& i : m_inputs) {
-                m_force.y += i->force().y * 0.5F;
+                m_force.y += i->force().y * 0.25F;
             }
 
             F32 equalize_force = (400.0F * tension / (m_offset_from_L * m_offset_from_R));

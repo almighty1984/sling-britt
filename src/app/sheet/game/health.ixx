@@ -96,9 +96,9 @@ std::vector<Bar*>  s_bars;
 std::vector<I32>   s_unused_ids;
 
 export namespace health {
-    constexpr bool is_valid(size_t i) { return (i < s_bars.size() and s_bars.at(i)) ? true : false; }
+    constexpr bool is_valid(std::size_t i) { return (i < s_bars.size() and s_bars.at(i)) ? true : false; }
 
-    size_t  size() { return s_bars.size(); }
+    std::size_t  size() { return s_bars.size(); }
 
     bool  is_zero(cI32 i) { return is_valid(i) ? s_bars.at(i)->amount <= 0.0F : true; }
     bool  is_max(cI32 i)  { return is_valid(i) ? s_bars.at(i)->amount >= s_bars.at(i)->max : false; }
@@ -158,7 +158,7 @@ export namespace health {
         }
     }
     void clear() {
-        for (size_t i = 0; i < s_bars.size(); ++i) {
+        for (std::size_t i = 0; i < s_bars.size(); ++i) {
             erase(i);
         }
         s_bars.clear();

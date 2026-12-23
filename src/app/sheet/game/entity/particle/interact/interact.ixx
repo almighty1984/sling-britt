@@ -1,8 +1,11 @@
 export module app.game.entity.particle.interact;
-import core.console;
 import app.game.entity;
 import app.game.entity.particle;
 import app.game.aabb;
+import app.game.trait.aabb;
+import core.console;
+import core.types;
+import std;
 
 export namespace entity {
     class ParticleInteract : public Particle {
@@ -11,7 +14,7 @@ export namespace entity {
             m_type = Type::particle_interact;
         }
         const char* class_name() override { return "entity::ParticleInteract"; }
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override {
+        void collide_x(cAABBInfo our, cAABBInfo other) override {
             if (!m_parent or m_parent == other.owner) return;
 
             cVec2F our_UL = aabb::UL(our.id);
@@ -58,9 +61,10 @@ export namespace entity {
                     m_parent->interact(other.owner);
                     break;
                 }
+                default: break;
             }
         }
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override {
+        void collide_y(cAABBInfo our, cAABBInfo other) override {
             collide_x(our, other);
         }
     };

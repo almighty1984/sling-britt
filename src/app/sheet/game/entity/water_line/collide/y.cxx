@@ -1,7 +1,7 @@
 module app.game.entity.water_line;
 
 namespace entity {
-    void WaterLine::collide_y(aabb::cInfo our, aabb::cInfo other) {
+    void WaterLine::collide_y(cAABBInfo our, cAABBInfo other) {
         if (!our.owner or !other.owner or !aabb::is_valid(our.id) or !aabb::is_valid(other.id)) return;
 
         cType other_type = other.owner->type();
@@ -96,6 +96,7 @@ namespace entity {
                 //}
                 break;
             }
+            default: break;
         }
     }
 }

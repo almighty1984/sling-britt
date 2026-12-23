@@ -1,9 +1,11 @@
 export module app.game.entity.particle;
 import app.game.anim;
 import core.console;
-import app.game.entity;
+export import app.game.entity;
 import app.game.aabb;
 import core.sprite;
+import core.types;
+import std;
 
 export namespace entity {
     class Particle : public Object {

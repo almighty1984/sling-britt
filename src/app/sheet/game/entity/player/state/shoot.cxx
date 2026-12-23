@@ -1,8 +1,9 @@
 module app.game.entity.player;
 import app.config;
 import app.game.camera;
-import core.sprite;
 import app.game.particle_spawn;
+import core.sprite;
+import std;
 
 constexpr F32 RADIAN_UP_LEFTWARD = std::numbers::pi * 1.5F;
 constexpr F32 RADIAN_UP_RIGHTWARD  = -std::numbers::pi * 0.5F;
@@ -333,7 +334,7 @@ namespace entity {
         
         
         if (m_time_left_melee > 0) {
-            cI32 frame = (m_time_to_melee - m_time_left_melee) * 32;
+            cI32 frame = (m_config.time_to_melee() - m_time_left_melee) * 32;
             sprite::rect_x(m_sling_shot_sprite, frame);
             --m_time_left_melee;
             /*if (m_time_left_melee == 0) {
@@ -362,7 +363,7 @@ namespace entity {
         if (is_pressed(key_melee)) {
             if (!is_locked(key_melee) and m_time_left_melee == 0) {
                 lock(key_melee);
-                m_time_left_melee = m_time_to_melee;
+                m_time_left_melee = m_config.time_to_melee();
 
                 if (m_current_anim == anim("jump_spin")) {
                     reset_anim("jump");

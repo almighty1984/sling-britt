@@ -1,5 +1,5 @@
 module app.game.entity.bee;
-import core.random;
+import core.rng;
 
 namespace entity {
     void Bee::state_charge(cF32 dt) {
@@ -18,7 +18,7 @@ namespace entity {
 
         velocity({});
 
-        if (m_time_in_state > 8 + random::number(0, 2)) {
+        if (m_time_in_state > 8 + rng::integer(0, 2)) {
             m_time_in_state = 0;
             m_next_state = state::Type::attack;
         }

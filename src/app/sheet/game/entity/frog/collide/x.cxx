@@ -3,7 +3,7 @@ import app.game.aabb;
 import core.console;
 
 namespace entity {
-    void Frog::collide_x(aabb::cInfo our, aabb::cInfo other) {
+    void Frog::collide_x(cAABBInfo our, cAABBInfo other) {
         if (!our.owner or !other.owner or is_dead()) return;
 
         cType other_type = other.owner->type();
@@ -68,6 +68,7 @@ namespace entity {
                 break;
             }
             case Type::clip_LD:
+            case Type::clip_LU:
             case Type::clip_L:
             case Type::clip_L_50: {
                 if (velocity().x + move_velocity().x <= 0.0F) return;
@@ -80,6 +81,7 @@ namespace entity {
                 break;
             }
             case Type::clip_RD:
+            case Type::clip_RU:
             case Type::clip_R:
             case Type::clip_R_50: {
                 if (velocity().x + move_velocity().x >= 0.0F) return;
@@ -205,6 +207,7 @@ namespace entity {
                 }                
                 break;
             }
+            default: break;
         }
     }
 }

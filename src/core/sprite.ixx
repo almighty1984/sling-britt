@@ -231,8 +231,8 @@ export namespace sprite {
         return same_layer_bg_ids;
     }
 
-    size_t  size()        { return s_sprites.size();    }
-    size_t  unused_size() { return s_unused_ids.size(); }
+    std::size_t  size()        { return s_sprites.size();    }
+    std::size_t  unused_size() { return s_unused_ids.size(); }
     Sprite* get(cI32 i)   { return is_valid(i) ? s_sprites.at(i) : nullptr; }
 
     void  update(cI32 i)         { if (is_valid(i)) s_sprites.at(i)->update(); }
@@ -383,22 +383,22 @@ export namespace sprite {
 
         cU16 size = (U16)sprites.size();
 
-        out_file.write((I8*)&size, sizeof(U16));
+        out_file.write((char*)&size, sizeof(U16));
 
         for (auto& i : sprites) {
-            cU8  tile_set = s_sprites.at(i)->tile_set();
-            cU8  layer    = s_sprites.at(i)->layer();
-            cU16 source_y = (U16)s_sprites.at(i)->rect().y,
+            U8  tile_set = s_sprites.at(i)->tile_set();
+            U8  layer    = s_sprites.at(i)->layer();
+            U16 source_y = (U16)s_sprites.at(i)->rect().y,
                  source_x = (U16)s_sprites.at(i)->rect().x;
-            cU16 y        = (U16)s_sprites.at(i)->offset().y,
+            U16 y        = (U16)s_sprites.at(i)->offset().y,
                  x        = (U16)s_sprites.at(i)->offset().x;
 
-            out_file.write((I8*)&tile_set, sizeof(U8));
-            out_file.write((I8*)&layer, sizeof(U8));
-            out_file.write((I8*)&source_y, sizeof(U16));
-            out_file.write((I8*)&source_x, sizeof(U16));
-            out_file.write((I8*)&y, sizeof(U16));
-            out_file.write((I8*)&x, sizeof(U16));
+            out_file.write(reinterpret_cast<char*>(&tile_set), sizeof(tile_set));
+            out_file.write(reinterpret_cast<char*>(&layer),    sizeof(layer));
+            out_file.write(reinterpret_cast<char*>(&source_y), sizeof(source_y));
+            out_file.write(reinterpret_cast<char*>(&source_x), sizeof(source_x));
+            out_file.write(reinterpret_cast<char*>(&y),        sizeof(y));
+            out_file.write(reinterpret_cast<char*>(&x),        sizeof(x));
             console::log("sprite::save_prefab() source: ", source_x, " ", source_y, "\n");
         }
         out_file.close();
@@ -434,28 +434,28 @@ export namespace sprite {
         }
         console::log("size: ", to_save.size(), "...");
 
-        cU16 size = (U16)to_save.size();
+        U16 size = (U16)to_save.size();
 
         std::ofstream out_file(path, std::ios::out | std::ios::binary);
-        out_file.write((I8*)&size, sizeof(U16));
+        out_file.write(reinterpret_cast<char*>(&size), sizeof(U16));
 
         for (auto& i : to_save) {
             if (!i) continue;
             //console::log((int)i->layer, " ", i->offset.y, " ", i->offset.x, " ");
 
-            cU8  tile_set = i->tile_set();
-            cU8  layer    = i->layer();
-            cU16 source_y = (U16)i->rect().y,
-                 source_x = (U16)i->rect().x;
-            cU16 y        = (U16)i->offset().y,
-                 x        = (U16)i->offset().x;
+            U8  tile_set = i->tile_set();
+            U8  layer    = i->layer();
+            U16 source_y = (U16)i->rect().y,
+                source_x = (U16)i->rect().x;
+            U16 y        = (U16)i->offset().y,
+                x        = (U16)i->offset().x;
 
-            out_file.write((I8*)&tile_set, sizeof(U8));
-            out_file.write((I8*)&layer, sizeof(U8));
-            out_file.write((I8*)&source_y, sizeof(U16));
-            out_file.write((I8*)&source_x, sizeof(U16));
-            out_file.write((I8*)&y, sizeof(U16));
-            out_file.write((I8*)&x, sizeof(U16));
+            out_file.write(reinterpret_cast<char*>(&tile_set), sizeof(tile_set));
+            out_file.write(reinterpret_cast<char*>(&layer),    sizeof(layer));
+            out_file.write(reinterpret_cast<char*>(&source_y), sizeof(source_y));
+            out_file.write(reinterpret_cast<char*>(&source_x), sizeof(source_x));
+            out_file.write(reinterpret_cast<char*>(&y),        sizeof(y));
+            out_file.write(reinterpret_cast<char*>(&x),        sizeof(x));
         }
         out_file.close();
         console::log("done\n");
@@ -465,16 +465,16 @@ export namespace sprite {
         if (!in_file.is_open()) return {};
 
         U16 size = 0;
-        in_file.read((I8*)&size, sizeof(U16));
+        in_file.read(reinterpret_cast<char*>(&size), sizeof(U16));
         std::vector<Data> sprite_data_vec;
         for (U16 i = 0; i < size; ++i) {
             Data sprite_data{};
-            in_file.read((I8*)&sprite_data.tile_set, sizeof(U8));
-            in_file.read((I8*)&sprite_data.layer, sizeof(U8));
-            in_file.read((I8*)&sprite_data.source_y, sizeof(U16));
-            in_file.read((I8*)&sprite_data.source_x, sizeof(U16));
-            in_file.read((I8*)&sprite_data.y, sizeof(U16));
-            in_file.read((I8*)&sprite_data.x, sizeof(U16));
+            in_file.read(reinterpret_cast<char*>(&sprite_data.tile_set), sizeof(U8));
+            in_file.read(reinterpret_cast<char*>(&sprite_data.layer),    sizeof(U8));
+            in_file.read(reinterpret_cast<char*>(&sprite_data.source_y), sizeof(U16));
+            in_file.read(reinterpret_cast<char*>(&sprite_data.source_x), sizeof(U16));
+            in_file.read(reinterpret_cast<char*>(&sprite_data.y),        sizeof(U16));
+            in_file.read(reinterpret_cast<char*>(&sprite_data.x),        sizeof(U16));
             sprite_data_vec.emplace_back(sprite_data);
         }
         in_file.close();

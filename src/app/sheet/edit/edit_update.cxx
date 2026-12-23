@@ -25,8 +25,8 @@ namespace sheet {
                     sprite::save_level(m_level_path, m_grid_sprites);
                 }
 
-                load_menu_up_list(menu::Label::open, std::filesystem::current_path() / "res" / "level");
-                load_menu_up_list(menu::Label::import, std::filesystem::current_path() / "res" / "prefab");
+                //load_menu_up_list(menu::Label::open, std::filesystem::current_path() / "res" / "level");
+                //load_menu_up_list(menu::Label::import, std::filesystem::current_path() / "res" / "prefab");
             }
         }
         
@@ -72,6 +72,70 @@ namespace sheet {
             //move_tile_set({ 0.0F, 0.0F });            
         }
 
+
+
+
+
+        m_is_hidden_menu_up = !is_pressed(input::Key::shift);
+
+        //transform::position(m_menu_up_transform, { 0.0F, m_is_hidden_menu_up ? -8.0F : 0.0F });
+        //m_is_mouse_on_menu_up_bar = !m_is_hidden_menu_up           and
+        //                            !m_is_showing_tile_set         and                                    
+        //                            !is_pressed(input::Key::ctrl)  and
+        //                             input::mouse.y > 0 and input::mouse.y <= 8 and
+        //                             input::mouse.x <= m_menu_up_w ? true : false;
+
+        m_bar_open.is_hidden(m_is_hidden_menu_up);
+        m_bar_open.update(input::mouse);
+
+        if (m_bar_open.is_mouse_over_list() and !m_bar_open.is_list_hidden()) {
+            if (is_pressed(input::Button::left)) {
+                release(input::Button::left);
+                console::log(m_bar_open.current_list_text(), "\n");
+                clear_grid_sprites();
+                clear_level_sprites();
+                load_level_sprites(m_bar_open.current_list_text());
+                m_level_path = m_bar_open.current_list_text();
+                return;
+            }
+
+            if (is_pressed(input::Key::del)) {
+                console::log(m_bar_open.current_list_text(), "\n");
+                release(input::Key::del);
+                m_bar_open.list_remove_file(m_bar_open.current_list_text());
+                m_bar_open.list_load_directory(std::filesystem::current_path() / "res" / "level");
+                return;
+            }
+        }
+
+        m_bar_import.is_hidden(m_is_hidden_menu_up);
+        m_bar_import.update(input::mouse);
+
+        if (m_bar_import.is_mouse_over_list() and !m_bar_import.is_list_hidden()) {
+            if (is_pressed(input::Button::left)) {
+                release(input::Button::left);
+                console::log(m_bar_import.current_list_text(), "\n");
+
+                m_prefab_path = m_bar_import.current_list_text();
+
+                import_prefab_sprites(m_prefab_path);
+                return;
+            }
+        }
+
+        if (!m_is_hidden_menu_up) {
+            for (auto& i : m_mouse_sprites) {
+                sprite::is_hidden(i, true);
+            }
+        } else {
+            for (auto& i : m_mouse_sprites) {
+                sprite::is_hidden(i, false);
+            }
+        }
+
+
+
+
         //console::log("view: ", view().w, " ", view().h, "\n");
 
         transform::position_x(m_menu_right_transform, view().w - sprite::rect(m_menu_right_bg_sprite).w);
@@ -90,25 +154,32 @@ namespace sheet {
         if (m_is_typing_text_bar) {
             handle_typing_text_bar();
         }
-        if (m_is_asked_to_remove_level.first) {
-            if (is_pressed(input::Key::y) or is_pressed(input::Key::enter)) {
-                release(input::Key::y);
-                release(input::Key::enter);
-                m_info_message.is_hidden(true);
-                remove_level(m_menu_up_lists[menu::Label::open].text_items.at(m_is_asked_to_remove_level.second).get()->string());
-                m_menu_up_lists[menu::Label::open].text_items.at(m_is_asked_to_remove_level.second).reset();
-                m_menu_up_lists[menu::Label::open].text_items.clear();
-                load_menu_up_list(menu::Label::open, std::filesystem::current_path() / "res" / "level");
-                m_is_asked_to_remove_level = { false, 0 };
-            }
-            else if (is_pressed(input::Key::n) or is_pressed(input::Key::esc)) {
-                release(input::Key::n);
-                release(input::Key::esc);
-                m_info_message.is_hidden(true);
-                m_is_asked_to_remove_level = { false, 0 };
-            }
-            return;
-        }
+
+        //if (m_is_asked_to_remove_level.first) {
+        //    if (is_pressed(input::Key::y) or is_pressed(input::Key::enter)) {
+        //        release(input::Key::y);
+        //        release(input::Key::enter);
+        //        m_info_message.is_hidden(true);
+        //
+        //        //console::log(m_menu_bar.current_list_text(), "\n");
+        //
+        //        //m_is_asked_to_remove_level.second
+        //        //m_menu_bar.remove_from_list()
+        //
+        //        //remove_level(m_menu_up_lists[menu::Label::open].text_at(m_is_asked_to_remove_level.second));
+        //        //m_menu_up_lists[menu::Label::open].reset_at(m_is_asked_to_remove_level.second);
+        //        //m_menu_up_lists[menu::Label::open].text_items.clear();
+        //        //load_menu_up_list(menu::Label::open, std::filesystem::current_path() / "res" / "level");
+        //        m_is_asked_to_remove_level = { false, 0 };
+        //    }
+        //    else if (is_pressed(input::Key::n) or is_pressed(input::Key::esc)) {
+        //        release(input::Key::n);
+        //        release(input::Key::esc);
+        //        m_info_message.is_hidden(true);
+        //        m_is_asked_to_remove_level = { false, 0 };
+        //    }
+        //    return;
+        //}
         if (is_pressed(input::Key::ctrl)) {
             if (is_pressed(input::Key::s)) {
                 release(input::Key::s);                
@@ -271,31 +342,8 @@ namespace sheet {
             m_is_hidden_menu_right = !m_is_hidden_menu_right;
         }
         
-        m_is_hidden_menu_up = !is_pressed(input::Key::shift);
-        
-        transform::position(m_menu_up_transform, { 0.0F, m_is_hidden_menu_up ? -8.0F : 0.0F });
 
-        m_is_mouse_on_menu_up_bar = !m_is_hidden_menu_up           and
-                                    !m_is_showing_tile_set         and                                    
-                                    !is_pressed(input::Key::ctrl)  and
-                                     input::mouse.y > 0 and input::mouse.y <= 8 and
-                                     input::mouse.x <= m_menu_up_w ? true : false;
-
-        if (!m_is_hidden_menu_up) {
-            handle_menu_up();
-            for (auto& i : m_mouse_sprites) {
-                sprite::is_hidden(i, true);
-            }
-        }
-        else {
-            m_menu_up_lists[menu::Label::open].position({ 0.0F, m_menu_up_lists[menu::Label::open].bg_h() * -1.0F });
-            m_menu_up_lists[menu::Label::import].position({ 0.0F, m_menu_up_lists[menu::Label::import].bg_h() * -1.0F });
-            for (auto& i : m_mouse_sprites) {
-                sprite::is_hidden(i, false);
-            }
-        }
-
-        //console::log("sheet::Edit::update tile_set position: ", transform::get(m_tile_set_transform)->position.x, " ", transform::get(m_tile_set_transform)->position.y, "\n");
+        //console::log(class_name(), "::update() tile_set position: ", transform::get(m_tile_set_transform)->position.x, " ", transform::get(m_tile_set_transform)->position.y, "\n");
         if (is_pressed(input::Key::a)) {
             if (!m_moving_sprites.empty()) {
                 release(input::Key::a);
@@ -459,7 +507,7 @@ namespace sheet {
 
                     is_placing_on_level = true;
                     for (auto& sel_id : m_selection_on_tile_set_sprites) {
-                        size_t first_sel_id = m_selection_on_tile_set_sprites.front();
+                        std::size_t first_sel_id = m_selection_on_tile_set_sprites.front();
                         cRectI rect  = { (I16)sprite::offset(sel_id).x,
                                                 (I16)sprite::offset(sel_id).y,
                                                 16, 16 };

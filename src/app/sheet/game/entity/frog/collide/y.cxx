@@ -5,7 +5,7 @@ import core.console;
 import app.game.particle_spawn;
 
 namespace entity {
-    void Frog::collide_y(aabb::cInfo our, aabb::cInfo other) {
+    void Frog::collide_y(cAABBInfo our, cAABBInfo other) {
         if (!our.owner or !other.owner or is_dead()) return;
 
         cVec2F      our_UL     = aabb::UL(our.id);
@@ -100,6 +100,17 @@ namespace entity {
                 velocity_y(std::abs(velocity().y) * 0.75F);
 
                 particle::spawn(this, particle::Type::hit, { other_UL.x + 8.0F, other_DR.y }, {});
+                break;
+            }
+            case Type::clip_LU:
+            case Type::clip_RU: {
+                if (our_velocity.y < 0.0F) return;
+                position_add_y(-overlap_y);
+                velocity_y(0.0F);
+                move_velocity_y(0.0F);
+                move_velocity_x(0.0F);
+                m_is_on_ground = true;
+                m_is_on_slope = false;
                 break;
             }
             case Type::bug: {
@@ -301,6 +312,7 @@ namespace entity {
                 }
                 break;
             }
+            default: break;
         }
     }
 }

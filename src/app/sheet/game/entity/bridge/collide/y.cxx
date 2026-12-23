@@ -1,7 +1,8 @@
 module app.game.entity.bridge;
+import app.game.entity;
 
 namespace entity {
-    void Bridge::collide_y(aabb::cInfo our, aabb::cInfo other) {
+    void Bridge::collide_y(cAABBInfo our, cAABBInfo other) {
 
         //if (m_children.size() < 2) return;
 
@@ -24,6 +25,7 @@ namespace entity {
                 add_input(other.owner);
                 break;
             }
+            case Type::player:
             case Type::brick: {
                 //if (other_DR.y - 8.0F > our_UL.y or other_velocity.y < 0.0F) {
                 //    return;
@@ -31,12 +33,11 @@ namespace entity {
                 add_inputs_from(other.owner);
                 add_input(other.owner);
 
-                console::log(class_name(), "::collide_y() inputs: ", m_inputs.size(), "\n");
+                //console::log(class_name(), "::collide_y() inputs: ", m_inputs.size(), "\n");
 
                 //console::log(class_name(), "::collide_y() ", to_string(other_type), " force y : ", other.owner->force().y, "\n");
                 break;
-            }
-            case Type::player:            
+            }            
             case Type::bug:
             case Type::frog: {
                 if (other_state == state::Type::carried) return;
@@ -172,6 +173,7 @@ namespace entity {
                 //}
                 break;
             }
+            default: break;
         }
     }
 }

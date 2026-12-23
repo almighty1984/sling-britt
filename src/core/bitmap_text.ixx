@@ -50,10 +50,9 @@ public:
             transform::erase(m_transform);
         }
     }
-    U8 layer()         const { return m_layer;        } void layer(cU8 l)         { m_layer        = l; }
-    U8 font_size()     const { return m_font_size;    } void font_size(cU8 s)     { m_font_size    = s; }
-
-    size_t count() const { return m_text.size(); }
+    U8          layer()     const { return m_layer;       } void layer(cU8 l)         { m_layer        = l; }
+    U8          font_size() const { return m_font_size;   } void font_size(cU8 s)     { m_font_size    = s; }
+    std::size_t count()     const { return m_text.size(); }
     
     // erase transform we created in constructor and use this one instead
     void transform(cI32 id) override {
@@ -89,7 +88,7 @@ public:
         m_sprites.clear();
         m_text.clear();
     }
-    bool insert(size_t pos, const std::string_view& s) {
+    bool insert(std::size_t pos, const std::string_view& s) {
         if (pos < m_text.size()) {
             std::string text = m_text;
             text.insert(pos, s);
@@ -99,7 +98,7 @@ public:
         }
         return false;
     }
-    bool erase_char(size_t pos) {
+    bool erase_char(std::size_t pos) {
         if (pos < m_text.size()) {
             std::string text = m_text;
             text.erase(text.begin() + pos, text.begin() + pos + 1);
@@ -145,7 +144,7 @@ public:
         
         F32 x = 0.0F, y = 0.0F;
         //console::log("BitmapText::set_text ");
-        for (size_t i = 0; i < m_text.size(); ++i) {
+        for (std::size_t i = 0; i < m_text.size(); ++i) {
             if (m_text.at(i) == '\n') {
                 //console::log("BitmapText::set_set() found new line\n");
                 y += m_font_size, x = 0.0F;
@@ -183,11 +182,5 @@ public:
         std::ostringstream oss{};
         oss << t;
         set_text(oss.str());
-    }
-
-    void draw(std::unique_ptr<Window>& window) {
-        for (auto& i : m_sprites) {
-            sprite::draw(window, i);
-        }
     }
 };

@@ -14,37 +14,37 @@ namespace sheet {
 
         std::string file_text = oss.str();
 
-        const size_t start = file_text.find("set_255", 0);
+        const std::size_t start = file_text.find("set_255", 0);
         if (start == std::string::npos) {
             console::error("sheet::Edit::load_types_from_text_file() set_255 not found\n");
             return false;
         }
 
-        const size_t open_bracket = file_text.find("{", start);
+        const std::size_t open_bracket = file_text.find("{", start);
         if (open_bracket == std::string::npos) {
             console::error("sheet::Edit::load_types_from_text_file() set_255 open bracket not found\n");
             return false;
         }
-        const size_t close_bracket = file_text.find("}", open_bracket);
+        const std::size_t close_bracket = file_text.find("}", open_bracket);
         if (close_bracket == std::string::npos) {
             console::error("sheet::Edit::load_types_from_text_file() set_255 close bracket not found\n");
             return false;
         }
 
-        size_t label_start = file_text.find("\n", open_bracket);
+        std::size_t label_start = file_text.find("\n", open_bracket);
         while (label_start < close_bracket) {
             while (file_text.at(label_start) == '	' or file_text.at(label_start) == ' ' or file_text.at(label_start) == '\n') {
                 ++label_start;
             }
-            const size_t label_end = file_text.find(" ",  label_start);
-            const size_t equals    = file_text.find("=",  label_start);
-            const size_t end_line  = file_text.find("\n", label_start);                        
+            const std::size_t label_end = file_text.find(" ",  label_start);
+            const std::size_t equals    = file_text.find("=",  label_start);
+            const std::size_t end_line  = file_text.find("\n", label_start);                        
 
             const std::string number_label = file_text.substr(label_start, label_end - label_start);
 
             cU16 number = std::stoi(number_label);
 
-            size_t type_start = equals + 1;
+            std::size_t type_start = equals + 1;
             while (file_text.at(type_start) == '	' or file_text.at(type_start) == ' ' or file_text.at(type_start) == '\n') {
                 ++type_start;
             }

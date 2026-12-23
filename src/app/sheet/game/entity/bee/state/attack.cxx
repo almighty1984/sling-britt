@@ -17,7 +17,7 @@ namespace entity {
             velocity(vel * 5.0F);
 
             sound_play("attack");
-            sound_pitch("attack", 1.0F + random::number(-2, 2) / 100.0F);
+            sound_pitch("attack", 1.0F + rng::integer(-2, 2) / 100.0F);
         }
         ++m_time_in_state;
 

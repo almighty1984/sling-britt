@@ -1,10 +1,11 @@
 export module app.game.entity.water_line;
 import app.game.anim;
-import core.console;
 import app.game.entity;
 import app.game.aabb;
+import core.console;
 import core.line;
-import core.random;
+import core.rng;
+import core.types;
 import std;
 
 export namespace entity {
@@ -27,8 +28,8 @@ export namespace entity {
 
         const char* class_name() override { return "entity::WaterLine"; }
 
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override;
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override;
+        void collide_x(cAABBInfo our, cAABBInfo other) override;
+        void collide_y(cAABBInfo our, cAABBInfo other) override;
 
         void update(cF32 dt) override {
             if (m_inputs.empty()) return;
@@ -36,7 +37,7 @@ export namespace entity {
             if (m_is_first_update) {
                 m_is_first_update = false;
 
-                velocity_y(random::real_number(-0.1, 0.1));
+                velocity_y(rng::real(-0.1, 0.1));
 
                 deceleration({ 100.0F, 0.0F });
 

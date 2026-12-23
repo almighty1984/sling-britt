@@ -1,11 +1,7 @@
 module app.game.entity.bee;
-import app.config;
-import core.console;
-import app.game.aabb;
-import app.game.particle_spawn;
 
 namespace entity {
-    void Bee::collide_y(aabb::cInfo our, aabb::cInfo other) {
+    void Bee::collide_y(cAABBInfo our, cAABBInfo other) {
         if ((m_parent and other.owner == m_parent) or is_dead() or other.owner->is_dead()) return;
 
         cVec2F our_UL = aabb::UL(our.id);
@@ -83,8 +79,10 @@ namespace entity {
             case Type::spring_U:
             case Type::water_line_L:
             case Type::water_line_R:
-            case Type::water_line:
+            case Type::water_line: {
                 break;
+            }
+            default: break;
         }
     }
 }

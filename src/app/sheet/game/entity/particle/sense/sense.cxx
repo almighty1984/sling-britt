@@ -1,7 +1,7 @@
 module app.game.entity.particle.sense;
 
 namespace entity {
-    void ParticleSense::collide_x(aabb::cInfo our, aabb::cInfo other) {
+    void ParticleSense::collide_x(cAABBInfo our, cAABBInfo other) {
         if (!m_parent or m_parent == other.owner or m_parent->is_blocked()) return;
         cVec2F other_velocity = other.owner->velocity();
         
@@ -89,10 +89,11 @@ namespace entity {
                     m_is_to_erase = true;
                 }
                 break;
-            }            
+            }
+            default: break;
         }
     }
-    void ParticleSense::collide_y(aabb::cInfo our, aabb::cInfo other) {
+    void ParticleSense::collide_y(cAABBInfo our, cAABBInfo other) {
         collide_x(our, other);
     }
 }

@@ -2,16 +2,17 @@ export module app.game.entity.mole;
 import app.config;
 import app.game.anim;
 import app.game.camera;
-import core.console;
 import app.game.aabb;
 import app.game.entity;
 import app.game.health;
-import core.line;
 import app.game.particle_spawn;
-import core.random;
+import core.console;
+import core.line;
+import core.rng;
 import core.sound;
 import core.sprite;
 import core.types;
+import std;
 
 export namespace entity {
     class Mole : public Object {
@@ -27,8 +28,8 @@ export namespace entity {
         //const char* class_name() override { return "entity::\033[0;36mMole\033[0m"; }
         const char* class_name() override { return "entity::Mole"; }
 
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override;
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override;
+        void collide_x(cAABBInfo our, cAABBInfo other) override;
+        void collide_y(cAABBInfo our, cAABBInfo other) override;
 
         bool hurt(entity::Object* culprit) override {
             if (!culprit or m_state == state::Type::swim) return false;

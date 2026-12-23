@@ -2,10 +2,12 @@ export module app.game.entity.grass;
 import app.game.anim;
 import app.game.camera;
 import app.game.aabb;
-import core.console;
 import app.game.entity;
-import core.random;
+import core.console;
+import core.rng;
 import core.sprite;
+import core.types;
+import std;
 
 export namespace entity {
     class Grass : public Object {
@@ -15,7 +17,7 @@ export namespace entity {
            m_random_time_offset = 0;
 
     public:        
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override {
+        void collide_x(cAABBInfo our, cAABBInfo other) override {
             if (!our.owner or !other.owner) return;
 
             cType other_type = other.owner->type();
@@ -60,16 +62,17 @@ export namespace entity {
                     //m_time_left_dead = m_config.time_to_be_dead();
                     break;
                 }
+                default: break;
             }
         };
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override {
+        void collide_y(cAABBInfo our, cAABBInfo other) override {
             collide_x(our, other);
         };
 
         void update(cF32 dt) override {
             if (m_is_first_update) {
                 m_is_first_update = false;
-                m_random_time_offset = random::number(0, m_time_limit / 4);
+                m_random_time_offset = rng::integer(0, m_time_limit / 4);
                 //console::log("m_random_time_offset: ", (I16)m_random_time_offset, "\n");
                 //console::log("grass origin: ", sprite()->origin.x, " ", sprite()->origin.y, "\n");
             }

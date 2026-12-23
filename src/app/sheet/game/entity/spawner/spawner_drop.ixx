@@ -1,11 +1,12 @@
 export module app.game.entity.spawn_drop;
 import app.game.camera;
-import core.console;
+import app.config;
 import app.game.entity;
 import app.game.particle_spawn;
-import core.random;
+import core.console;
+import core.rng;
 import core.input;
-import app.config;
+import core.types;
 
 export namespace entity {
     class SpawnerDrop : public Object {
@@ -32,8 +33,8 @@ export namespace entity {
                 //camera::position.x
 
                 m_time_in_state = 0;
-                m_random_time = random::number(0, 10);
-                m_random_offset_x = (F32)random::number(-8, 8);
+                m_random_time = rng::integer(0, 10);
+                m_random_offset_x = (F32)rng::integer(-8, 8);
                 particle::cType type = particle::Type::drop_rain;
                 Vec2F offset = Vec2F{ -256.0F, m_is_first_update ? 0.0F : -camera::position.y - 16.0F };
                 Vec2F pos = offset + 

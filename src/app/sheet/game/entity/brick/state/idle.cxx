@@ -10,6 +10,7 @@ namespace entity {
             m_time_left_alive = U16_MAX;
 
             m_parent = nullptr;
+            m_near_object_D = nullptr;
 
             sprite_is_hidden(false);
             sprite_layer(m_start_layer);
@@ -42,29 +43,31 @@ namespace entity {
         velocity_add_y(acceleration().y);
 
 
-        if (m_parent and m_parent->type() == Type::brick and m_parent->state() == state::Type::idle) {
+        
+        
+        if (m_near_object_D and m_near_object_D->type() == Type::brick and m_near_object_D->state() == state::Type::idle) {
 
-            velocity_x(m_parent->velocity().x);
-            velocity_y(m_parent->velocity().y);
+            velocity_x(m_near_object_D->velocity().x);
+            velocity_y(m_near_object_D->velocity().y);
             //console::log("inputs: ", m_inputs.size(), "\n");
 
             //if (position().y + 16.0F < m_parent->position().y + 2.0F) {
                 //move_velocity({});
-            
+
             //deceleration({ 0.0F, 0.0F });
         //}
-            if (position().y + 16.0F > m_parent->position().y + 1.0F or
-                position().y + 16.0F < m_parent->position().y - 1.0F or
-                position().x > m_parent->position().x + 16.0F or
-                position().x + 16.0F < m_parent->position().x) {
+
+            if (position().y + 16.0F > m_near_object_D->position().y + 1.0F or
+                position().y + 16.0F < m_near_object_D->position().y - 1.0F or
+                position().x > m_near_object_D->position().x + 16.0F or
+                position().x + 16.0F < m_near_object_D->position().x) {
                 console::log(class_name(), "::state_idle() parent: null\n");
-                m_parent = nullptr;
+                m_near_object_D = nullptr;
                 m_is_on_ground = false;
                 //deceleration(start_deceleration());
                 //m_inputs.clear();
             }
         }
-
 
         //console::log(class_name(), "::state_idle() num inputs: ", m_inputs.size(), "\n");
                 
@@ -121,15 +124,15 @@ namespace entity {
             deceleration_x(m_force.y / 10.0F);
 
             if (m_parent) {
-                if (m_original_parent_position_on_level != Vec2F{} and
-                    m_parent->position_on_level().x - m_original_parent_position_on_level.x != 0.0F) {
-                    cF32 diff_x = m_parent->position_on_level().x - m_original_parent_position_on_level.x;
+                if (m_original_object_D_position_on_level != Vec2F{} and
+                    m_parent->position_on_level().x - m_original_object_D_position_on_level.x != 0.0F) {
+                    cF32 diff_x = m_parent->position_on_level().x - m_original_object_D_position_on_level.x;
                     //console::log("diff: ", diff_x, "\n");
                     velocity_add_x(diff_x / 8.0F);
                 }
             }
         }
-        m_original_parent_position_on_level = {};
+        m_original_object_D_position_on_level = {};
         
         //console::log(class_name(), "::state_idle() dec: ", deceleration().x, "\n");
 

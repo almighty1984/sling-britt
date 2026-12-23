@@ -43,16 +43,31 @@ namespace sheet {
         sprite::is_hidden(m_tile_set_sprite, true);
         sprite::transform(m_tile_set_sprite, m_tile_set_transform);
 
-        m_menu_up_transform = transform::make();
-        transform::position(m_menu_up_transform, { 0.0F, -8.0F });
+        //m_menu_up_transform = transform::make();
+        //transform::position(m_menu_up_transform, { 0.0F, -8.0F });
 
-        add_to_menu_up_bar(menu::Label::open);
-        make_menu_up_list(menu::Label::open);
-        load_menu_up_list(menu::Label::open, std::filesystem::current_path() / "res" / "level");
+        m_bar_open.create("open", { 0.0F, 0.0F });
 
-        add_to_menu_up_bar(menu::Label::import);
-        make_menu_up_list(menu::Label::import);
-        load_menu_up_list(menu::Label::import, std::filesystem::current_path() / "res" / "prefab");                
+        m_bar_open.list_load_directory(std::filesystem::current_path() / "res" / "level");
+
+        m_bar_import.create("import", { 48.0F, 0.0F });
+        m_bar_import.list_load_directory(std::filesystem::current_path() / "res" / "prefab");
+
+
+        //m_menu_bar.make_list(menu::Label::open);
+        //m_menu_bar.load_list(menu::Label::open, std::filesystem::current_path() / "res" / "level");
+
+        //m_menu_bar.create(menu::Label::import);
+        //m_menu_bar.make_list(menu::Label::import);
+        //m_menu_bar.load_list(menu::Label::import, std::filesystem::current_path() / "res" / "prefab");      
+        
+        //add_to_menu_up_bar(menu::Label::open);
+        //make_menu_up_list(menu::Label::open);
+        //load_menu_up_list(menu::Label::open, std::filesystem::current_path() / "res" / "level");
+        //
+        //add_to_menu_up_bar(menu::Label::import);
+        //make_menu_up_list(menu::Label::import);
+        //load_menu_up_list(menu::Label::import, std::filesystem::current_path() / "res" / "prefab");                
 
         m_menu_down_transform = transform::make();
         transform::position(m_menu_down_transform, { 0.0F, 160.0F });
@@ -199,9 +214,9 @@ namespace sheet {
         for (auto& i : m_level_sprites)                 sprite::erase(i);        
         for (auto& i : m_grid_sprites)                  sprite::erase(i);
         for (auto& i : m_grid_map_sprites)              sprite::erase(i);
-        for (auto& i : m_menu_up_bar_bg_sprites)        sprite::erase(i.second);
+        //for (auto& i : m_menu_up_bar_bg_sprites)        sprite::erase(i.second);
                 
-        m_menu_up_lists.clear();
+        //m_menu_up_lists.clear();
         m_types.clear();
     }
     /*void Edit::clear_mouse_sprites() {

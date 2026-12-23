@@ -306,8 +306,6 @@ namespace entity {
 
         //console::log(class_name(), "::update() weight: ", m_weight, "\n");
 
-
-
         if (is_pressed(input::Key::ctrl)) {
             lock(key_up);
             lock(key_down);
@@ -331,8 +329,14 @@ namespace entity {
 
         //sprite_angle(sprite_angle() + 1.0F);
         
+        m_force.y = m_weight;
+        for (auto& i : m_inputs) {
+            if (i) {
+                m_force.y += i->weight();
+            }
+        }
+        
         state_update(dt);
-
 
         reduce_time_left(1);
 
@@ -343,15 +347,17 @@ namespace entity {
             }
         }
 
-        if (!m_is_on_ground) {
+        if (velocity().y < 0.0F) {
             m_near_object_D = nullptr;
         }
 
-        if (m_force.y > m_weight) {
-            F32 dec_y = (m_force.y / m_weight) / 100.0F;
-            //console::log(class_name(), "::update() force y dec: ", dec_y, "\n");
-            m_force.y -= dec_y;
-        }
+        //console::log(class_name(), "::update() layer: ", (int)m_start_layer, "\n");
+
+        //if (m_force.y > m_weight) {
+        //    F32 dec_y = (m_force.y / m_weight) / 100.0F;
+        //    //console::log(class_name(), "::update() force y dec: ", dec_y, "\n");
+        //    m_force.y -= dec_y;
+        //}
 
         //if (m_near_object_L) {
         //    if (position_on_level().y + aabb_rect(aabb::Name::body).h < m_near_object_L->start_offset().y - 1.0F or

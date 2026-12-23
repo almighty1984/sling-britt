@@ -1,4 +1,5 @@
 export module app.overlay;
+import core.types;
 import core.sheet;
 import core.console;
 import core.bitmap_text;

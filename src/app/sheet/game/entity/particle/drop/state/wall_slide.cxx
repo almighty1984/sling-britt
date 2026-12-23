@@ -36,7 +36,7 @@ namespace entity {
 
         
         //if (m_time_in_state % 10 == 0) {
-            max_velocity_y((m_inputs.size() + 1) * m_config.weight() /** random::real_number(0.2, 0.3)*/);
+            max_velocity_y((m_inputs.size() + 1) * m_config.weight() /** rng::real(0.2, 0.3)*/);
         //}
         if (max_velocity().y > m_config.weight()) {
             max_velocity_y(m_config.weight());

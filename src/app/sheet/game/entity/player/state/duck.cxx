@@ -2,9 +2,10 @@ module app.game.entity.player;
 import app.config;
 import app.game.aabb;
 import app.game.camera;
-import core.console;
 import app.game.health;
 import app.game.particle_spawn;
+import core.console;
+import std;
 
 namespace entity {
     void Player::state_duck(cF32 dt) {
@@ -29,9 +30,14 @@ namespace entity {
                 sprite_angle(0.0F);
             }
 
+            if (m_prev_state == state::Type::shoot) {
+                m_saved_state = m_prev_state;
+            }
+
             acceleration(start_acceleration());
+            sprite::is_hidden(m_target_sprite, true);
         }
-        
+        camera::focus_offset *= 0.9F;
         //console::log(class_name(), "::state_duck() ", m_time_left_rising, "\n");
 
         velocity_add_y(acceleration().y);
@@ -111,7 +117,7 @@ namespace entity {
             if (!m_is_sliding_ground and (velocity().x > -max_velocity().x * 0.5F)) {
                 //console::log(class_name(), "::state_duck() left ", -acceleration().x, "\n");
                 velocity_add_x(-acceleration().x);
-            }            
+            }
             sprite::is_leftward(m_sprite, true);
         }
         if (is_pressed(key_right) and !is_locked(key_right)) {
@@ -124,7 +130,7 @@ namespace entity {
 
 
         if (velocity().y > 2.0F) {
-            m_next_state = state::Type::run;
+            m_next_state = m_saved_state;
         }
 
     }

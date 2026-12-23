@@ -1,9 +1,7 @@
 module app.game.entity.bee;
-import core.console;
-import app.game.aabb;
 
 namespace entity {
-    void Bee::collide_x(aabb::cInfo our, aabb::cInfo other) {
+    void Bee::collide_x(cAABBInfo our, cAABBInfo other) {
         if (other.owner == m_parent or is_dead() or other.owner->is_dead()) return;
 
         cType other_type = other.owner->type();
@@ -94,6 +92,7 @@ namespace entity {
                 collide_y(our, other);
                 break;
             }
+            default: break;            
         }
     }
 }

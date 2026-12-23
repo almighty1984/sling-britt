@@ -4,7 +4,7 @@ import app.game.camera;
 import app.game.aabb;
 import core.console;
 import core.transform;
-import core.random;
+import core.rng;
 import app.game.entity.particle.bubble;
 import app.game.entity.particle.drop;
 import app.game.entity.particle.sense;
@@ -106,15 +106,14 @@ namespace sheet {
             if (m_time_left_moving_camera > 0) --m_time_left_moving_camera;
             if (is_pressed(input::Key::ctrl)) {
                 if (m_time_left_moving_camera > 0 and m_time_left_moving_camera < 9) {
-                    //camera::focal_point = { view().w / 2.0F, view().h / 2.0F }; // quick tap, reset
-                    camera::focus_offset = {};
+                    camera::focal_point = { view().w / 2.0F, view().h / 2.0F };                    
                     m_player.radians(m_player.sprite_is_leftward() ? std::numbers::pi : 0.0F);
                 }
                 m_time_left_moving_camera = 10;
-                if (is_pressed(input::Key::left))  camera::focus_offset.x -= 4.0F;
-                if (is_pressed(input::Key::right)) camera::focus_offset.x += 4.0F;
-                if (is_pressed(input::Key::up))    camera::focus_offset.y -= 4.0F;
-                if (is_pressed(input::Key::down))  camera::focus_offset.y += 4.0F;
+                if (is_pressed(input::Key::left))  camera::focal_point.x += 4.0F;
+                if (is_pressed(input::Key::right)) camera::focal_point.x -= 4.0F;
+                if (is_pressed(input::Key::up))    camera::focal_point.y += 4.0F;
+                if (is_pressed(input::Key::down))  camera::focal_point.y -= 4.0F;
             }
 
             if (is_pressed(input::Key::g)) {
@@ -290,7 +289,7 @@ namespace sheet {
 
         //collision_grid::check_collision();
 
-        //for (size_t i = 0; i < aabb::size(); ++i) {
+        //for (std::size_t i = 0; i < aabb::size(); ++i) {
             
         //}
         

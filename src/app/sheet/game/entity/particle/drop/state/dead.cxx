@@ -46,7 +46,7 @@ namespace entity {
                 }
                 pitch = abs_vel_y;
             }
-            sound_pitch("dead", pitch + random::number(-10, 10) / 100.0F);
+            sound_pitch("dead", pitch + rng::integer(-10, 10) / 100.0F);
             sound_position("dead", { position().x - app::config::extent().x / 2.0F,
                                      position().y - app::config::extent().y / 2.0F });
             sound_play("dead");

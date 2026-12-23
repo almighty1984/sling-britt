@@ -1,7 +1,8 @@
 module app.game.entity.player;
 import core.console;
-import core.random;
+import core.rng;
 import app.game.particle_spawn;
+import std;
 
 namespace entity {
     void Player::state_dive(cF32 dt) {

@@ -95,10 +95,10 @@ std::vector<Anim*>  s_anims;
 std::vector<I32>    s_unused_ids;
 
 export namespace anim {
-    constexpr bool    is_valid(size_t i) { return (i >= 0 and i < s_anims.size() and s_anims.at(i)) ? true : false; }
+    constexpr bool    is_valid(std::size_t i) { return (i >= 0 and i < s_anims.size() and s_anims.at(i)) ? true : false; }
 
     Anim* get(cI32 i)      { return is_valid(i) ? s_anims.at(i) : nullptr; }
-    size_t  size()           { return s_anims.size(); }
+    std::size_t  size()           { return s_anims.size(); }
 
     Type  type(cI32 i)          { return is_valid(i) ? s_anims.at(i)->type()          :       Type::none; }
     F32   speed(cI32 i)         { return is_valid(i) ? s_anims.at(i)->speed()         :             0.0F; }
@@ -161,7 +161,7 @@ export namespace anim {
         }
     }
     void clear() {
-        for (size_t i = 0; i < s_anims.size(); ++i) {
+        for (std::size_t i = 0; i < s_anims.size(); ++i) {
             erase(i);
         }
         s_anims.clear();

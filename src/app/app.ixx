@@ -3,6 +3,11 @@ import app.game.aabb;
 import app.game.anim;
 import app.game.level_config;
 import app.game.health;
+import app.edit;
+import app.game;
+import app.game.save;
+import app.menu;
+import app.overlay;
 import core.console;
 import core.bitmap_text;
 import core.input;
@@ -10,11 +15,6 @@ import core.line;
 import core.music;
 import core.sprite;
 import core.sheet;
-import app.edit;
-import app.game;
-import app.game.save;
-import app.menu;
-import app.overlay;
 import core.transform;
 import core.types;
 import core.window;
@@ -30,7 +30,7 @@ export namespace app {
         s_is_running = false;
     }
 
-    export class App {
+    class App {
         std::unique_ptr<Window>   m_window;
         sheet::Type               m_sheet_type;
 
@@ -76,32 +76,38 @@ export namespace app {
             console::log("App::add_state() sheet: ", sheet::to_string(sheet), "\n");
 
             switch (sheet) {
-            case sheet::Type::edit:
-                m_sheet_objects.emplace_back(new sheet::Edit(m_window->w(), m_window->h(), m_level_path));
-                break;
-            case sheet::Type::game:
-                if (m_level_path.empty()) {
-                    m_level_path = sheet::game::read_save(0);
-                    console::log("App::add_sheet() read_save(): ", m_level_path, "\n");
-                    if (m_level_path.empty()) {
-                        console::log("App::add_sheet() level path empty!\n");
-                        m_level_path = "res/level/test.bin";
-                    }
-                    LevelConfig::load(m_level_path);
-                    LevelConfig::stop_music();
+                case sheet::Type::edit: {
+                    m_sheet_objects.emplace_back(new sheet::Edit(m_window->w(), m_window->h(), m_level_path));
+                    break;
                 }
-                m_sheet_objects.emplace_back(new sheet::Game(m_window->w(), m_window->h(), m_level_path, start::Info{}));
-                break;
-            case sheet::Type::menu_options:
-                m_sheet_objects.emplace_back(new sheet::MenuOptions(m_window->w(), m_window->h()));
-                break;
-            case sheet::Type::menu_start:
-                m_sheet_objects.emplace_back(new sheet::MenuStart(m_window->w(), m_window->h()));
-                break;
-            case sheet::Type::overlay:
-                m_sheet_objects.emplace_back(new sheet::Overlay(m_window->w(), m_window->h()));
-                break;
-            }            
+                case sheet::Type::game: {
+                    if (m_level_path.empty()) {
+                        m_level_path = sheet::game::read_save(0);
+                        console::log("App::add_sheet() read_save(): ", m_level_path, "\n");
+                        if (m_level_path.empty()) {
+                            console::log("App::add_sheet() level path empty!\n");
+                            m_level_path = "res/level/test.bin";
+                        }
+                        LevelConfig::load(m_level_path);
+                        LevelConfig::stop_music();
+                    }
+                    m_sheet_objects.emplace_back(new sheet::Game(m_window->w(), m_window->h(), m_level_path, start::Info{}));
+                    break;
+                }
+                case sheet::Type::menu_options: {
+                    m_sheet_objects.emplace_back(new sheet::MenuOptions(m_window->w(), m_window->h()));
+                    break;
+                }
+                case sheet::Type::menu_start: {
+                    m_sheet_objects.emplace_back(new sheet::MenuStart(m_window->w(), m_window->h()));
+                    break;
+                }
+                case sheet::Type::overlay: {
+                    m_sheet_objects.emplace_back(new sheet::Overlay(m_window->w(), m_window->h()));
+                    break;
+                }
+                default: break;
+            }
         }
 
         bool transition_sheet(sheet::Object* sheet) {
@@ -153,7 +159,6 @@ export namespace app {
                             break;
                         }
                         default: {
-
                             console::error("App::transition_sheet() from: ", sheet::to_string(sheet->type()), " to: ", sheet::to_string(to), " failed \n");
                             return false;
                             break;

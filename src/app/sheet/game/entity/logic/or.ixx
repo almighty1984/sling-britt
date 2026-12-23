@@ -1,8 +1,10 @@
 export module app.game.entity.logic_or;
 import app.game.anim;
-import core.console;
 import app.game.entity;
+import core.console;
 import core.sprite;
+import core.types;
+import std;
 
 export namespace entity {
     class LogicOr : public Object {

@@ -1,6 +1,6 @@
 export module app.game.camera;
 import core.console;
-import core.random;
+import core.rng;
 import core.transform;
 import core.types;
 import std;
@@ -90,8 +90,8 @@ export namespace camera {
         //console::log("camera::shake()\n");
         //if (shake_dec >= 1.0F) return;
         
-        /*cF32 random_x = random::number(-shake_max.x, shake_max.x);
-        cF32 random_y = random::number(-shake_max.y, shake_max.y);
+        /*cF32 random_x = rng::integer(-shake_max.x, shake_max.x);
+        cF32 random_y = rng::integer(-shake_max.y, shake_max.y);
 
         focus_offset.x = dir_x ? random_x : -random_x;
         focus_offset.y = dir_y ? random_y : -random_y;*/
@@ -100,14 +100,14 @@ export namespace camera {
         //dir_y = !dir_y;
         
         
-        cI32 random_x = random::number((U16)s_shake_min.x, (U16)s_shake_max.x);
-        cI32 random_y = random::number((U16)s_shake_min.y, (U16)s_shake_max.y);
+        cI32 random_x = rng::integer((U16)s_shake_min.x, (U16)s_shake_max.x);
+        cI32 random_y = rng::integer((U16)s_shake_min.y, (U16)s_shake_max.y);
         if (s_time_left_shaking == s_time_to_shake) {
-            s_shake_offset.x = random::number(0, 1) ? random_x : -random_x;
-            s_shake_offset.y = random::number(0, 1) ? random_y : -random_y;
+            s_shake_offset.x = rng::integer(0, 1) ? random_x : -random_x;
+            s_shake_offset.y = rng::integer(0, 1) ? random_y : -random_y;
         } else {
-            s_shake_offset.x = random::number(0, 1) ? random_x : -random_x;
-            s_shake_offset.y = random::number(0, 1) ? random_y : -random_y;
+            s_shake_offset.x = rng::integer(0, 1) ? random_x : -random_x;
+            s_shake_offset.y = rng::integer(0, 1) ? random_y : -random_y;
         }
 
         s_shake_min.x *= (1.0F - s_sum_shake_dec);
@@ -121,10 +121,10 @@ export namespace camera {
             s_sum_shake_dec = 1.0F;
         }
 
-        //focus_offset.x = random::number(0, 1) ? -16.0F : 16.0F;
-        //focus_offset.y = random::number(0, 1) ? -16.0F : 16.0F;
-        //focus_offset.x = random::number(0, 1) ? focus_offset.x - 16.0F : focus_offset.x + 16.0F;
-        //focus_offset.y = random::number(0, 1) ? focus_offset.y - 16.0F : focus_offset.y + 16.0F;
+        //focus_offset.x = rng::integer(0, 1) ? -16.0F : 16.0F;
+        //focus_offset.y = rng::integer(0, 1) ? -16.0F : 16.0F;
+        //focus_offset.x = rng::integer(0, 1) ? focus_offset.x - 16.0F : focus_offset.x + 16.0F;
+        //focus_offset.y = rng::integer(0, 1) ? focus_offset.y - 16.0F : focus_offset.y + 16.0F;
         //focus_offset.x = focus_offset.x > 0.0F ? -16.0F : 16.0F;
         //focus_offset.y = focus_offset.y > 0.0F ? -16.0F : 16.0F;
     }

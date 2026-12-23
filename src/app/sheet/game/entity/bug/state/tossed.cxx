@@ -8,6 +8,7 @@ namespace entity {
 
             deceleration({});
         }
+        console::log(class_name(), "::state_tossed()\n");
         if (m_is_on_ground) {
             console::log(class_name(), "::tossed, on ground state: ", to_string(m_saved_state), "\n");
             //m_next_state = state::Type::walk;

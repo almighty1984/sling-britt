@@ -9,7 +9,9 @@ namespace entity {
             reset_anim("dead");
             //console::log("prev state: ", entity::to_string(m_prev_state), "\n");
             if (m_prev_state == state::Type::upended or m_prev_state == state::Type::bounce) {
-                sprite::is_upended(m_sprite, true);
+                //sprite::is_upended(m_sprite, true);
+                sprite_angle(180.0F);
+                sprite_is_leftward(!sprite_is_leftward());
             }
             for (auto& i : m_aabbs) {
                 aabb::is_active(i, false);
@@ -32,16 +34,9 @@ namespace entity {
         velocity({});
         move_velocity({});
 
-        if (m_config.time_to_be_dead() == 0 or m_config.time_to_be_dead() == U16_MAX) {
-            return;
-        }
-        if (m_time_left_dead > 0) {
-            --m_time_left_dead;
-        }
-        return;
         if (!is_start_in_view()) {
             if (m_time_left_dead == 0) {
-                console::log(class_name(), "::state_dead() done being dead\n");
+                console::log(class_name(), "::state_dead() done being dead, next state: ", to_string(m_start_state), "\n");
 
                 m_next_state = m_start_state;
                 position(start_position());

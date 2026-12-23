@@ -1,10 +1,13 @@
 export module app.game.entity.particle.melee;
 import app.config;
-import core.console;
 import app.game.entity;
 import app.game.entity.particle;
 import app.game.aabb;
+import app.game.trait.aabb;
+import core.console;
 import core.sound;
+import core.types;
+import std;
 
 export namespace entity {
     class ParticleMelee : public Particle {
@@ -14,8 +17,8 @@ export namespace entity {
             m_type = Type::particle_melee;
             m_next_state = state::Type::idle;
         }
-        void collide_x(aabb::cInfo our, aabb::cInfo other) override;
-        void collide_y(aabb::cInfo our, aabb::cInfo other) override;
+        void collide_x(cAABBInfo our, cAABBInfo other) override;
+        void collide_y(cAABBInfo our, cAABBInfo other) override;
 
         void state_idle(cF32 dt) override;
         void state_dead(cF32 dt) override;
@@ -55,6 +58,7 @@ export namespace entity {
                     is_to_play_sling_sound = true;
                     break;
                 }
+                default: break;
             }
             if (is_to_play_block_sound or is_to_play_hit_sound or is_to_play_sling_sound) {
                 cVec2F sound_pos = { position().x - app::config::extent().x / 2.0F,

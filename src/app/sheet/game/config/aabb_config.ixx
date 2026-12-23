@@ -1,13 +1,12 @@
 export module app.game.config.aabb;
 import app.game.aabb;
-//import app.game.entity;
 import core.types;
 import std;
 
 export namespace aabb {
     std::vector<I32> parse_config(const std::string& text, cI32 transform, cVec2F start_offset = Vec2F{}) {
-        const size_t aabb_set_label = text.find("AABB_Set", 0);
-        const size_t aabb_colors_label = text.find("AABB_Colors", 0);
+        const std::size_t aabb_set_label = text.find("AABB_Set", 0);
+        const std::size_t aabb_colors_label = text.find("AABB_Colors", 0);
 
         if (aabb_set_label == std::string::npos) {
             //goto end_of_aabb_block;
@@ -16,28 +15,28 @@ export namespace aabb {
         std::vector<I32> aabb_ids;
 
         if (text.find("{", aabb_set_label) != std::string::npos) {
-            const size_t aabb_set_open = text.find("{", aabb_set_label) + 1;
-            const size_t aabb_set_close = text.find("\n}", aabb_set_open);
+            const std::size_t aabb_set_open = text.find("{", aabb_set_label) + 1;
+            const std::size_t aabb_set_close = text.find("\n}", aabb_set_open);
 
             if (aabb_set_close != std::string::npos) {
-                size_t aabb_open = text.find("{", aabb_set_open + 1);
+                std::size_t aabb_open = text.find("{", aabb_set_open + 1);
 
                 while (aabb_open < aabb_set_close) {
 
                     RectF aabb_rect{ 0.0F, 0.0F, 16.0F, 16.0F };
                     aabb::Name aabb_name = aabb::Name::none;
 
-                    size_t end_line = text.find("\n", aabb_open);
-                    size_t aabb_close = text.find("}", aabb_open);
+                    std::size_t end_line = text.find("\n", aabb_open);
+                    std::size_t aabb_close = text.find("}", aabb_open);
 
-                    size_t prev_endl = text.rfind("\n", aabb_open);
+                    std::size_t prev_endl = text.rfind("\n", aabb_open);
 
                     std::string aabb_name_str{};
 
                     if (aabb_close < end_line) {
 
                         // See if there's a name in front
-                        size_t name_end = text.rfind("=", aabb_open);
+                        std::size_t name_end = text.rfind("=", aabb_open);
 
                         if (name_end > prev_endl and name_end != std::string::npos) {
                             //console::log("\n\nname end: ", text.at(name_end), "\n\n");
@@ -48,7 +47,7 @@ export namespace aabb {
                                 //console::log("name_end: ", name_end, "\n");
                             }
                             if (name_end > prev_endl) {
-                                size_t name_start = name_end;
+                                std::size_t name_start = name_end;
                                 while (text.at(name_start - 1) != '	' and text.at(name_start - 1) != ' ' and name_start > prev_endl) {
                                     --name_start;
                                 }
@@ -59,24 +58,24 @@ export namespace aabb {
                                 //console::log("entity::Object::load_config(", path, ") aabb_name_str: ", aabb_name_str, "\n");
                             }
                         }
-                        size_t value_0 = aabb_open + 1;
+                        std::size_t value_0 = aabb_open + 1;
                         while (text.at(value_0) == '	' or text.at(value_0) == ' ') ++value_0;
-                        size_t comma_0 = text.find(",", value_0);
+                        std::size_t comma_0 = text.find(",", value_0);
                         aabb_rect.x = std::stof(text.substr(value_0, comma_0 - value_0));
 
-                        size_t value_1 = comma_0 + 1;
+                        std::size_t value_1 = comma_0 + 1;
                         while (text.at(value_1) == '	' or text.at(value_1) == ' ') ++value_1;
-                        size_t comma_1 = text.find(",", value_1);
+                        std::size_t comma_1 = text.find(",", value_1);
                         aabb_rect.y = std::stof(text.substr(value_1, comma_1 - value_1));
 
-                        size_t value_2 = comma_1 + 1;
+                        std::size_t value_2 = comma_1 + 1;
                         while (text.at(value_2) == '	' or text.at(value_2) == ' ') ++value_2;
-                        size_t comma_2 = text.find(",", value_2);
+                        std::size_t comma_2 = text.find(",", value_2);
                         aabb_rect.w = std::stof(text.substr(value_2, comma_2 - value_2));
 
-                        size_t value_3 = comma_2 + 1;
+                        std::size_t value_3 = comma_2 + 1;
                         while (text.at(value_3) == '	' or text.at(value_3) == ' ') ++value_3;
-                        size_t comma_3 = text.find(",", value_3);
+                        std::size_t comma_3 = text.find(",", value_3);
                         aabb_rect.h = std::stof(text.substr(value_3, comma_3 - value_3));
 
                         //out_rects.emplace_back(rect);
@@ -108,22 +107,22 @@ export namespace aabb {
             return aabb_ids;
         }
         if (text.find("{", aabb_colors_label) != std::string::npos) {
-            const size_t aabb_colors_open = text.find("{", aabb_colors_label) + 1;
-            const size_t aabb_colors_close = text.find("\n}", aabb_colors_open);
+            const std::size_t aabb_colors_open = text.find("{", aabb_colors_label) + 1;
+            const std::size_t aabb_colors_close = text.find("\n}", aabb_colors_open);
 
             if (aabb_colors_close != std::string::npos) {                
-                size_t color_open = text.find("{", aabb_colors_open + 1);
+                std::size_t color_open = text.find("{", aabb_colors_open + 1);
 
                 while (color_open < aabb_colors_close) {
                     aabb::Name aabb_name = aabb::Name::none;
                     Color aabb_color;
 
-                    size_t end_line = text.find("\n", color_open);
-                    size_t color_close = text.find("}", color_open);
+                    std::size_t end_line = text.find("\n", color_open);
+                    std::size_t color_close = text.find("}", color_open);
 
-                    size_t prev_endl = text.rfind("\n", color_open);
+                    std::size_t prev_endl = text.rfind("\n", color_open);
                     if (color_close < end_line) {
-                        size_t name_end = text.rfind("=", color_open);
+                        std::size_t name_end = text.rfind("=", color_open);
 
                         if (name_end > prev_endl and name_end != std::string::npos) {
                             //console::log("\n\nname end: ", text.at(name_end), "\n\n");
@@ -134,7 +133,7 @@ export namespace aabb {
                                 //console::log("name_end: ", name_end, "\n");
                             }
                             if (name_end > prev_endl) {
-                                size_t name_start = name_end;
+                                std::size_t name_start = name_end;
                                 while (text.at(name_start - 1) != '	' and text.at(name_start - 1) != ' ' and name_start > prev_endl) {
                                     --name_start;
                                 }
@@ -147,19 +146,19 @@ export namespace aabb {
                             }
                         }
 
-                        size_t value_0 = color_open + 1;
+                        std::size_t value_0 = color_open + 1;
                         while (text.at(value_0) == '	' or text.at(value_0) == ' ') ++value_0;
-                        size_t comma_0 = text.find(",", value_0);
+                        std::size_t comma_0 = text.find(",", value_0);
                         aabb_color.r = std::stoi(text.substr(value_0, comma_0 - value_0));
 
-                        size_t value_1 = comma_0 + 1;
+                        std::size_t value_1 = comma_0 + 1;
                         while (text.at(value_1) == '	' or text.at(value_1) == ' ') ++value_1;
-                        size_t comma_1 = text.find(",", value_1);
+                        std::size_t comma_1 = text.find(",", value_1);
                         aabb_color.g = std::stoi(text.substr(value_1, comma_1 - value_1));
 
-                        size_t value_2 = comma_1 + 1;
+                        std::size_t value_2 = comma_1 + 1;
                         while (text.at(value_2) == '	' or text.at(value_2) == ' ') ++value_2;
-                        size_t comma_2 = text.find(",", value_2);
+                        std::size_t comma_2 = text.find(",", value_2);
                         aabb_color.b = std::stoi(text.substr(value_2, comma_2 - value_2));
 
                         color_open = text.find("{", end_line);

@@ -23,7 +23,7 @@ import app.game.entity.train;
 import app.game.entity.track;
 import app.game.entity.water_line;
 import app.game.level_config;
-import core.random;
+import core.rng;
 import core.sprite;
 
 namespace sheet {
@@ -36,15 +36,15 @@ namespace sheet {
         if (!in_file.is_open()) return {};
 
         U16 type_count = 0;
-        in_file.read((I8*)&type_count, sizeof(U16));
+        in_file.read(reinterpret_cast<char*>(&type_count), sizeof(U16));
 
         console::log(class_name(), "::load_types_from_bin() count: ", type_count, "\n");
 
         for (U16 i = 0; i < type_count; ++i) {
             U16 number = 0;
             char type[32] = {};
-            in_file.read((I8*)&number, sizeof(U16));
-            in_file.read((I8*)type, sizeof(char) * 32);
+            in_file.read(reinterpret_cast<char*>(&number), sizeof(U16));
+            in_file.read(type, sizeof(char) * 32);
             //console::log("type: ", number, " ", type, "\n");
             types_map.emplace(number, type);
         }
@@ -228,6 +228,9 @@ namespace sheet {
                 break;
             }
             case entity::Type::logic_not_LR: { to_check.push_back(prev_pos.x < pos.x ? Vec2F{ 16.0F, 0.0F } : Vec2F{ -16.0F,  0.0F }); break; }
+            default: {
+                break;
+            }
         }
 
         //console::log("current: ", to_string(current_entity->type()), " offset to next: ", offset_to_next.x, " ", offset_to_next.y, "\n");
@@ -293,7 +296,7 @@ namespace sheet {
             if (*found_entity_it == start_of_track_entity) {
                 console::log(class_name(), "::check_to_add_input_from() 1: found start of loop: ", to_string((*found_entity_it)->type()), "\n");
 
-                //for (size_t i = 0; i < visited_tracks.size(); ++i) {
+                //for (std::size_t i = 0; i < visited_tracks.size(); ++i) {
                 //    if (visited_tracks.at(i)) {
                 //        console::log(to_string(visited_tracks.at(i)->type()), " direction: ", visited_tracks.at(i)->direction().x, " ", visited_tracks.at(i)->direction().y, "\n");
                 //    }
@@ -489,23 +492,23 @@ namespace sheet {
                         //console::log("\n\nsheet::Game::load_level() start position: ", tile_offset.x, " ", tile_offset.y, "\n\n");
                         m_start_position = tile_offset; //+ Vec2F{ 0.0F, -4.0F };
                         m_player.start_layer(i.layer);
-                        sprite::layer(m_player.sprite(), i.layer);
+                        m_player.sprite_layer(i.layer);                        
                     }
                     else if (start_info().type == start::Type::L_0 and entity_type == entity::Type::level_L_0) {
                         if (tile_offset.y > m_start_position.y) {
                             m_start_position = tile_offset;
                         }
                         m_player.start_layer(i.layer);
-                        sprite::layer(m_player.sprite(), i.layer);
-                        sprite::is_leftward(m_player.sprite(), false);
+                        m_player.sprite_layer(i.layer);
+                        m_player.sprite_is_leftward(false);                        
                     }
                     else if (start_info().type == start::Type::R_0 and entity_type == entity::Type::level_R_0) {
                         if (tile_offset.y > m_start_position.y) {
                             m_start_position = tile_offset;
                         }
-                        m_player.start_layer(i.layer);
-                        sprite::layer(m_player.sprite(), i.layer);
-                        sprite::is_leftward(m_player.sprite(), true);
+                        m_player.start_layer(i.layer);                        
+                        m_player.sprite_layer(i.layer);
+                        m_player.sprite_is_leftward(true);
                     }
 
                     if (entity_type == entity::Type::none) continue;
@@ -795,7 +798,7 @@ namespace sheet {
                     }
                         
                     for (U8 i_created = 0; i_created < num_created; ++i_created) {
-                        const size_t entity_i = m_entities.size() - num_created + i_created;
+                        const std::size_t entity_i = m_entities.size() - num_created + i_created;
 
                         if (!m_entities.at(entity_i)) continue;
 
@@ -825,7 +828,7 @@ namespace sheet {
                         }
 
                         if (is_random_leftward) {
-                            sprite::is_leftward(m_entities.at(entity_i)->sprite(), random::number(0, 1));
+                            sprite::is_leftward(m_entities.at(entity_i)->sprite(), rng::integer(0, 1));
                         }
 
                         if (!transform::is_level(m_entities.at(entity_i)->transform())) {

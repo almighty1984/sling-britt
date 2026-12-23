@@ -1,6 +1,7 @@
 export module app.game.trait.state;
 import core.console;
 import core.types;
+import std;
 
 export namespace state {
     class Trait {
